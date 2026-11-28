@@ -80,6 +80,9 @@ func _clear() -> void:
 
 func _bake_card(c: CardData) -> void:
 	_clear()
+	if VisualDB.CARD_SCENES.has(c.id):
+		await _bake_card_scene(c)
+		return
 	_env.background_color = VisualDB.ART_SKY[c.land]
 	_vp.size = CARD * SUPERSAMPLE
 	_stage.add_child(_land_strip(c.land))
@@ -137,6 +140,30 @@ func _spell_subject(c: CardData) -> Node3D:
 	icon.position = Vector3(0, 0.95, 0)
 	holder.add_child(icon)
 	return holder
+
+
+## Card Kit spells: the scene's card window (2.14 x 3.06, facing +Z at z = 0, its little room
+## behind it) seen straight on, cropped to a landscape slice CARD_SCENE_W wide.
+const CARD_SCENE_W := 2.05
+const CARD_SCENE_MAX_Y := 0.74  # keeps the slice inside the card window
+const CARD_SCENE_AMBIENT := 1.0
+
+func _bake_card_scene(c: CardData) -> void:
+	var e: Dictionary = VisualDB.CARD_SCENES[c.id]
+	_env.background_color = VisualDB.ART_SKY[c.land]
+	_vp.size = CARD * SUPERSAMPLE
+	var scene: Node3D = (load("res://assets/cardkit/%s.gltf" % e["scene"]) as PackedScene).instantiate()
+	_stage.add_child(scene)
+	var half_v: float = deg_to_rad(FOV) / 2.0
+	var aspect: float = float(CARD.x) / float(CARD.y)
+	var dist: float = (CARD_SCENE_W / aspect) * 0.5 / tan(half_v)
+	var y: float = clampf(float(e.get("y", 0.0)), -CARD_SCENE_MAX_Y, CARD_SCENE_MAX_Y)
+	_cam.look_at_from_position(Vector3(0, y, dist), Vector3(0, y, 0))
+	# The kit is painted to be seen bright and flat: more fill light than our models get.
+	var ambient: float = _env.ambient_light_energy
+	_env.ambient_light_energy = CARD_SCENE_AMBIENT
+	await _save(OUT % c.id, CARD)
+	_env.ambient_light_energy = ambient
 
 
 func _land_strip(land: int) -> Node3D:

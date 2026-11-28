@@ -6,6 +6,8 @@ unless noted.
 
 ## Quaternius (https://quaternius.com), CC0 1.0
 
+- `cardkit/`: "3D Card Kit - Fantasy" (Standard), https://quaternius.itch.io/3d-card-kit-fantasy
+  (see `cardkit/LICENSE.txt`). Twenty-nine spell card pictures are rendered from its card scenes.
 - `monsters/` (`blob/Cat.gltf`): the room's cat, from the "Ultimate Monsters" pack.
 - `buildings/`: "Ultimate Fantasy RTS" pack (files renamed to card ids).
 - `nature/`: "Stylized Nature MegaKit" (Standard), https://quaternius.com/packs/stylizednaturemegakit.html,

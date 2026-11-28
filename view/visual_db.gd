@@ -358,6 +358,40 @@ const SPELL_ICONS: Dictionary = {
 	&"snowball": "res://assets/icons/frozen-orb.svg",
 	&"mourning_toll": "res://assets/icons/grave-flowers.svg",
 }
+## Spell card pictures rendered from a Quaternius "3D Card Kit - Fantasy" scene (CC0,
+## res://assets/cardkit/<scene>.gltf), one scene per spell. These win over SPELL_ICONS, which
+## stay as the fallback. "y" moves the landscape crop up or down inside the portrait card scene.
+const CARD_SCENES: Dictionary = {
+	&"fireball": {"scene": "1_Fireball", "y": 0.0},
+	&"spore_bloom": {"scene": "2_TrenchcoatMushrooms", "y": 0.2},
+	&"sun_shield": {"scene": "3_Monk", "y": 0.1},
+	&"night_market": {"scene": "4_Market", "y": -0.1},
+	&"grand_heist": {"scene": "5_Steal", "y": 0.0},
+	&"toothache": {"scene": "6_King", "y": 0.1},
+	&"swindle": {"scene": "7_StinkTrap", "y": 0.0},
+	&"overcharge": {"scene": "8_LightningWizard", "y": 0.2},
+	&"lullaby": {"scene": "9_Hypnosis", "y": 0.1},
+	&"grove_roar": {"scene": "10_Beehive", "y": 0.1},
+	&"rain_of_spores": {"scene": "11_Polinization", "y": 0.2},
+	&"lure_of_gold": {"scene": "12_Mimic", "y": 0.2},
+	&"sun_coin": {"scene": "14_Coin", "y": 0.1},
+	&"hex_of_the_dunes": {"scene": "15_Cult", "y": -0.1},
+	&"mourning_toll": {"scene": "16_Belltowers", "y": -0.1},
+	&"grave_bloom": {"scene": "17_Rebirth", "y": -0.2},
+	&"snow_call": {"scene": "18_WaterDragon", "y": -0.25},
+	&"buried_treasure": {"scene": "19_OceanTreasure", "y": 0.0},
+	&"stoke": {"scene": "20_Element_Fire", "y": 0.15},
+	&"sugar_high": {"scene": "21_Element_Lightning", "y": 0.15},
+	&"sandstorm": {"scene": "22_Element_Air", "y": 0.15},
+	&"cold_snap": {"scene": "23_Element_Water", "y": 0.15},
+	&"nightmare": {"scene": "24_Element_Dark", "y": 0.15},
+	&"deep_roots": {"scene": "25_Element_Earth", "y": 0.1},
+	&"cursed_coin": {"scene": "26_BloodRing", "y": 0.0},
+	&"spark_scroll": {"scene": "27_Book", "y": 0.0},
+	&"lucky_wrapper": {"scene": "28_RollDice", "y": 0.2},
+	&"shield_bash": {"scene": "29_Block", "y": 0.1},
+	&"mirage": {"scene": "30_Wizard", "y": 0.35},
+}
 ## Glow behind spell icons, by land.
 const SPELL_GLOW: Array[Color] = [Color("#b6ff7a"), Color("#ffb03a"), Color("#ff9fe0"), Color("#bfe8ff"), Color("#ffe07a"), Color("#ffd27a")]
 ## Background sky behind card pictures, by land.
