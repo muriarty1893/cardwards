@@ -20,8 +20,9 @@ Play against the computer (Easy, Medium or Hard), or online against a friend.
 
 ## How a match goes
 
-You and your rival sit across a board with four lanes each. Every turn you get a bit more magic to
-spend (up to 8), draw a card and then do whatever you like, in any order:
+You and your rival sit across a board with four lanes each. At the start you can throw back any of
+your opening cards and draw new ones. Every turn you get a bit more magic to spend (up to 10, and
+some cards push it as high as 15), draw a card and then do whatever you like, in any order:
 
 - **Play creatures** into empty lanes. Each lane holds one creature.
 - **Play buildings** behind them to boost the creature in that lane.
@@ -42,8 +43,9 @@ to **block** and halve the damage.
 
 ### Creatures grow
 
-A creature that attacks and survives gains experience. At level 2 and level 3 it gets stronger,
-bigger and a little shinier. Keep your favourites alive!
+Every creature has its own animated 3D model. It charges across the board to hit its target, and
+when it attacks and survives it gains experience. At level 2 and level 3 it gets stronger, bigger
+and a little shinier. Keep your favourites alive!
 
 ## The five lands
 
@@ -83,7 +85,8 @@ spells.
 
 Creatures also carry keywords such as **Guard** (enemies must attack it first), **Bubble** (blocks
 the next hit), **Venom**, **Leech**, **Flurry** (attacks twice), **Hidden**, **Second Wind**,
-**Sturdy** and **Bask**. Hover over any card or creature to read exactly what it does.
+**Sturdy**, **Bask** and **Battle-hardened** (+1/+1 for every attack it survives). Hover over any
+card or creature to read exactly what it does.
 
 ![A card enlarged on hover](docs/screenshots/card-zoom.jpg)
 
@@ -98,6 +101,24 @@ a bolt that hits harder for every time your hero has been hurt, a shield bash th
 your armour, a glutton that doubles every time a creature dies. A growing card in your hand shows
 its number right now in a gold badge.
 
+## Dark Moon
+
+The newest cards bring some mischief:
+
+- **Packs:** some leaders arrive with a little follower in the same lane. It fights on its own and
+  takes over the lane if its leader falls.
+- **Dark Moon:** turn the whole board left or right. Every creature moves to the next land around
+  the table, and one that crosses to the other side changes owner.
+- **Thieves** steal cards from the rival's hand, or even a creature off their board.
+- **Curses** are bad cards you slip into the rival's hand or deck. Some go off the moment they're
+  drawn.
+- **Dark Gift:** pick one of three creatures, each offered with a different bonus.
+- **Last Breath** effects happen when a creature dies, and **Echo** makes your on-play effects
+  happen twice.
+- **Caches** shuffle cards into your own deck that cast themselves as soon as you draw them.
+
+![Choosing which way to turn the Dark Moon](docs/screenshots/dark-moon.jpg)
+
 ## Decks
 
 Six ready-made decks, each mixing two lands:
@@ -109,7 +130,8 @@ Six ready-made decks, each mixing two lands:
 - **Sun Fortress** (Sunny Dunes + Mushroom Forest): stand firm and grow in the sun.
 - **Moonlit Bandits** (Sunny Dunes + Ember Flats): steal their best cards and turn the Dark Moon.
 
-Or open **Decks** and build your own deck from 200 cards.
+Or open **Decks** and build your own 30-card deck from over 200 cards (one copy of each
+legendary; a few cards let a deck hold 40).
 
 ![The deck builder](docs/screenshots/deck-builder.jpg)
 
