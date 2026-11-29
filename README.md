@@ -4,6 +4,8 @@
 mushroom critters, lava beasts, candy blobs and frost spirits, and knock your rival's hero from 40
 down to 0.
 
+> *I made this game for me, and I liked it.*
+
 ![A match on a Volcano field](docs/screenshots/volcano.jpg)
 
 ## Play
@@ -110,6 +112,41 @@ Six ready-made decks, each mixing two lands:
 Or open **Decks** and build your own deck from 200 cards.
 
 ![The deck builder](docs/screenshots/deck-builder.jpg)
+
+## Changing the cards
+
+Every card lives in one text file, [data/cards.md](data/cards.md). Open it in any editor, change a
+card's name, cost, attack, health, keywords or abilities, save it, and start the game: your changes
+are in. Each card is a `## Name` heading followed by lines like these:
+
+```
+## Bog Biter
+> On play: Drain 1 from the opposing creature.
+id: bog_biter
+kind: creature
+land: mushroom
+cost: 2
+attack: 2
+health: 2
+keywords: guard, venom
+tribe: beast
+effect: on_play drain who=opposing amount=1
+```
+
+- Rename a card by editing its heading. Leave `id:` alone: art, models and decks find cards by it.
+- The top of the file lists every field, keyword and tribe, plus the effect words in use. Copying
+  an `effect:` line from a similar card is the easiest way to get a new ability right.
+- The `>` line is the rules text the game shows. To refresh it after editing effects (this also
+  checks the file for mistakes), run from the project folder:
+
+  ```powershell
+  ~/tools/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/cards_md.gd
+  ```
+
+- A section with a new `id:` is a new card. Deleting a section doesn't delete the card; it goes back
+  to its built-in version.
+- Online, both players need the same card file: the game won't start a match between different
+  card lists.
 
 ## Playing with friends
 

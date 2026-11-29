@@ -148,6 +148,9 @@ static func _ensure_loaded() -> void:
 			continue
 		_cards[c.id] = c
 		_card_list.append(c)
+	# data/cards.md (the editable card list) wins over the .tres files.
+	if FileAccess.file_exists(CardsMd.PATH):
+		CardsMd.apply(FileAccess.get_file_as_string(CardsMd.PATH), _cards, _card_list)
 	_card_list.sort_custom(func(a: CardData, b: CardData) -> bool:
 		var la: int = _land_rank(a.land)
 		var lb: int = _land_rank(b.land)
