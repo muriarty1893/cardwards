@@ -4,7 +4,7 @@
 mushroom critters, lava beasts, candy blobs and frost spirits, and knock your rival's hero from 40
 down to 0.
 
-> *I made this game for me, and I liked it.*
+> *I did it for me, I liked it.*
 
 ![A match on a Volcano field](docs/screenshots/volcano.jpg)
 
