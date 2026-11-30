@@ -27,6 +27,12 @@ var _last_target := Vector3.INF
 var _vel := Vector3.ZERO
 ## 0 upright (facing the camera) .. 1 lying at the drag tilt.
 var _flat: float = 0.0
+## Released over the board: the card stays where it was let go for a moment, so playback can glide it
+## onto its lane (claim + land_on). Unclaimed, it fades away by itself.
+var _parked: bool = false
+var _park_id: int = 0
+var _fade: Tween
+const PARK_WAIT := 0.4
 
 
 func _init() -> void:
@@ -52,12 +58,13 @@ func _init() -> void:
 	_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_quad)
 	var sq := QuadMesh.new()
-	sq.size = q.size * 1.05
+	sq.size = q.size
 	sq.orientation = PlaneMesh.FACE_Y
 	var smat := StandardMaterial3D.new()
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.albedo_color = Color(0.1, 0.06, 0.04, 0.28)
+	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_shadow = MeshInstance3D.new()
 	_shadow.name = "Shadow"
 	_shadow.mesh = sq
@@ -100,6 +107,77 @@ func face_widget() -> CardWidget:
 func hide_card() -> void:
 	visible = false
 	set_process(false)
+	_parked = false
+	_park_id += 1
+	if _fade and _fade.is_valid():
+		_fade.kill()
+	_set_alpha(1.0, 1.0)
+	scale = Vector3.ONE
+
+
+## Let go over the board: the card stops following and waits to be claimed (or fades away).
+func park() -> void:
+	if not visible:
+		return
+	_parked = true
+	set_process(false)
+	_park_id += 1
+	var id: int = _park_id
+	get_tree().create_timer(PARK_WAIT).timeout.connect(func() -> void:
+		if _parked and _park_id == id:
+			fade_out())
+
+
+func is_parked() -> bool:
+	return _parked and visible
+
+
+## Takes the parked card for a landing animation; false if there is none to take.
+func claim() -> bool:
+	if not (_parked and visible):
+		return false
+	_parked = false
+	_park_id += 1
+	return true
+
+
+## Fades the card and its shadow away, then hides it.
+func fade_out(duration: float = 0.18) -> void:
+	if not visible:
+		return
+	_parked = false
+	_fade = create_tween()
+	_fade.tween_method(func(a: float) -> void: _set_alpha(a, 1.0), 1.0, 0.0, duration)
+	_fade.tween_callback(hide_card)
+
+
+## The claimed card glides onto `target` on the board, lies flat, flashes and is gone (the creature
+## comes out of the flash). `duration` in seconds.
+func land_on(target: Vector3, duration: float = 0.22) -> void:
+	set_process(false)
+	var from: Vector3 = global_position
+	var to: Vector3 = Vector3(target.x, Island.TOP_Y + 0.12, target.z)
+	var rot0: Vector3 = _quad.rotation
+	var flat := Vector3(deg_to_rad(-90.0), 0.0, 0.0)
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.35, 0)
+		_quad.rotation = rot0.lerp(flat, k)
+		scale = Vector3.ONE * lerpf(1.0, 0.72, k)
+		_place_shadow(), 0.0, 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(k: float) -> void: _set_alpha(1.0 - k, 1.0 + k * 1.2), 0.0, 1.0, duration * 0.6)
+	await tw.finished
+	hide_card()
+
+
+## Card opacity `a` and brightness `glow` (1 = as printed); the shadow fades with it.
+func _set_alpha(a: float, glow: float) -> void:
+	var mat := _quad.material_override as StandardMaterial3D
+	if mat:
+		mat.albedo_color = Color(glow, glow, glow, a)
+	var smat := _shadow.material_override as StandardMaterial3D
+	if smat:
+		smat.albedo_color.a = 0.28 * a
 
 
 ## Puts the card under `screen` (on the plane HOVER above the tiles).
@@ -151,5 +229,15 @@ func step(delta: float) -> void:
 	_place_shadow()
 
 
+## The shadow is the card's own footprint on the board (as if lit from straight above, nudged a little
+## toward the camera): it turns, leans and narrows exactly as the card rolls and tilts.
 func _place_shadow() -> void:
-	_shadow.global_position = Vector3(global_position.x + 0.08, Island.TOP_Y + 0.02, global_position.z + 0.12)
+	var b: Basis = _quad.global_basis
+	# The quad's width runs along its x axis and its height along y; the shadow plane's along x and z.
+	var across := Vector3(b.x.x, 0.0, b.x.z)
+	var along := Vector3(b.y.x, 0.0, b.y.z)
+	if along.length() < 0.05:
+		along = along.normalized() * 0.05 if along.length() > 0.0001 else Vector3(0, 0, 0.05)
+	# -along keeps the basis right-handed (the card's height points away from the camera when it lies down).
+	_shadow.global_basis = Basis(across, Vector3.UP, -along)
+	_shadow.global_position = Vector3(_quad.global_position.x + 0.08, Island.TOP_Y + 0.02, _quad.global_position.z + 0.12)

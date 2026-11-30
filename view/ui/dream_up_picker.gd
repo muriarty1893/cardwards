@@ -20,6 +20,8 @@ var _result: int = -1
 var _rival: Array[Control] = []
 
 
+## Choose One: clicking off the cards or right-clicking closes it with -1.
+var _cancellable: bool = false
 var _title_text: String = "DREAM UP"
 var _sub_text: String = "Choose a card to keep"
 
@@ -35,15 +37,21 @@ func is_open() -> bool:
 	return _open
 
 
+## True while it shows a Choose One card's options (not a Dream Up from the rules).
+func is_choose_one() -> bool:
+	return _open and _cancellable
+
+
 ## The offered cards (tests click them).
 func card_widget(i: int) -> CardWidget:
 	return _cards[i]
 
 
 ## Shows the cards and waits for a click; returns the chosen index (-1 if closed by force(-1)).
-func open(cards: Array[CardData], title: String = "DREAM UP", subtitle: String = "Choose a card to keep") -> int:
+func open(cards: Array[CardData], title: String = "DREAM UP", subtitle: String = "Choose a card to keep", cancellable: bool = false) -> int:
 	_title_text = title
 	_sub_text = subtitle
+	_cancellable = cancellable
 	_build(cards)
 	_open = true
 	_result = -2
@@ -73,6 +81,10 @@ func _build(cards: Array[CardData]) -> void:
 	_back = ColorRect.new()
 	_back.color = Color(0.05, 0.03, 0.12, 0.62)
 	_back.mouse_filter = Control.MOUSE_FILTER_STOP
+	_back.gui_input.connect(func(ev: InputEvent) -> void:
+		var mb := ev as InputEventMouseButton
+		if _cancellable and _open and mb and mb.pressed and mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			force(-1))
 	add_child(_back)
 	_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_content = Control.new()
@@ -116,7 +128,9 @@ func _build(cards: Array[CardData]) -> void:
 			var mb := ev as InputEventMouseButton
 			if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and _open:
 				Audio.sfx(&"ui_click")
-				choose(i))
+				choose(i)
+			elif mb and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and _open and _cancellable:
+				force(-1))
 		if cards[i].changes.has("gift"):
 			cw.add_child(_gift_tag(StringName(cards[i].changes["gift"])))
 			gifts = true
@@ -197,7 +211,11 @@ func _close(i: int) -> void:
 	var tw := create_tween().set_parallel(true)
 	for k: int in _cards.size():
 		var cw: CardWidget = _cards[k]
-		if k == i:
+		if k == i and _cancellable:
+			# Choose One: the picked option flares and fades; the card itself is played from the hand.
+			tw.tween_property(cw, "scale", Vector2.ONE * CARD_SCALE * 1.15, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(cw, "modulate", Color(1.6, 1.6, 1.6, 0.0), 0.3).set_delay(0.08)
+		elif k == i:
 			tw.tween_property(cw, "position", to - CardWidget.SIZE / 2.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			tw.tween_property(cw, "scale", Vector2.ONE * 0.6, 0.35)
 		else:
@@ -207,7 +225,7 @@ func _close(i: int) -> void:
 	for n: Node in _content.get_children():
 		if n is Label:
 			tw.tween_property(n, "modulate:a", 0.0, 0.2)
-	if i >= 0:
+	if i >= 0 and not _cancellable:
 		Audio.sfx(&"card_draw")
 	await tw.finished
 	_free_own()

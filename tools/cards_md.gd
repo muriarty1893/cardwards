@@ -15,8 +15,10 @@ func _initialize() -> void:
 		printerr("cards.md not rewritten; fix these first:\n  " + "\n  ".join(problems))
 		quit(1)
 		return
+	# Build the text before opening the file: opening empties it, and CardDB may not have read it yet.
+	var text: String = CardsMd.write(CardDB.all_cards())
 	var f := FileAccess.open(CardsMd.PATH, FileAccess.WRITE)
-	f.store_string(CardsMd.write(CardDB.all_cards()))
+	f.store_string(text)
 	f.close()
 	print("wrote %s (%d cards)" % [CardsMd.PATH, CardDB.all_cards().size()])
 	quit(0)

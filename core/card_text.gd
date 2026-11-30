@@ -21,9 +21,13 @@ const _WHO: Dictionary = {
 	&"chosen_undamaged_creature": "an undamaged creature", &"chosen_frozen_enemy": "a frozen enemy creature",
 	&"other_enemies": "every other enemy", &"all_creatures": "all creatures",
 	&"all_away_creatures": "every creature that isn't at home",
+	&"random_enemy": "a random enemy", &"random_enemy_creature": "a random enemy creature",
+	&"random_own_creature": "another random creature of yours",
 }
 const _LANE_AURAS: Array[StringName] = [&"lane_atk", &"lane_hp", &"lane_keyword"]
 const _KIND_WORDS: Array[String] = ["creature", "building", "spell"]
+## True while rendering a spell's text ("for each creature" has no "other" there).
+static var _spell: bool = false
 
 
 static func render(c: CardData) -> String:
@@ -75,6 +79,8 @@ static func mechanics(c: CardData) -> Array[StringName]:
 			used.append(k)
 		if e.combo and not &"combo" in used:
 			used.append(&"combo")
+		if e.option > 0 and not &"choose_one" in used:
+			used.append(&"choose_one")
 		if e.op == &"armour" and not &"armour" in used:
 			used.append(&"armour")
 		if e.when == &"on_level_up" and not &"level_up" in used:
@@ -109,7 +115,12 @@ static func _render(c: CardData, bold: bool) -> String:
 			parts.append(_b(Keywords.NAMES[k], bold) + ".")
 	if c.spell_power > 0:
 		parts.append("%s +%d." % [_b("Spell Power", bold), c.spell_power])
-	var effs: Array[EffectData] = c.effects
+	_spell = c.kind == CardData.Kind.SPELL
+	# Choose One steps are written together at the end ("Choose one: A; or B.").
+	var effs: Array[EffectData] = []
+	for e: EffectData in c.effects:
+		if e.option == 0:
+			effs.append(e)
 	var run_key: String = ""
 	var i: int = 0
 	while i < effs.size():
@@ -141,6 +152,9 @@ static func _render(c: CardData, bold: bool) -> String:
 			sentence += " and " + _phrase(effs[i], bold)
 			i += 1
 		parts.append(prefix + sentence + ".")
+	if c.has_choice(&"on_play"):
+		parts.append(_choice_text(c, bold))
+	_spell = c.kind == CardData.Kind.SPELL
 	if c.follower_id != &"" and CardDB.has_card(c.follower_id):
 		var f: CardData = CardDB.card(c.follower_id)
 		parts.append("Comes with a %d/%d %s %s." % [f.attack, f.health, f.display_name, _b("follower", bold)])
@@ -150,6 +164,26 @@ static func _render(c: CardData, bold: bool) -> String:
 		var other: CardData = CardDB.card(c.merge_with) if CardDB.has_card(c.merge_with) else null
 		parts.append("%s %s." % [_b("Merges with", bold), other.display_name if other else String(c.merge_with)])
 	return " ".join(parts)
+
+
+## "On play: Choose one: Deal 3 damage to a creature; or Draw 2 cards."
+static func _choice_text(c: CardData, bold: bool) -> String:
+	var opts: Array[String] = []
+	for o: int in [1, 2]:
+		var tmp := CardData.new()
+		tmp.kind = CardData.Kind.SPELL
+		tmp.land = c.land
+		for e: EffectData in c.effects:
+			if e.when == &"on_play" and e.option == o:
+				var d: EffectData = e.duplicate()
+				d.option = 0
+				tmp.effects.append(d)
+		var t: String = _render(tmp, bold).strip_edges().trim_suffix(".")
+		if c.kind == CardData.Kind.SPELL:
+			_spell = true
+		opts.append(t)
+	var lead: String = "" if c.kind == CardData.Kind.SPELL else "On play: "
+	return "%s%s: %s; or %s." % [lead, _b("Choose one", bold), opts[0], opts[1].substr(0, 1).to_lower() + opts[1].substr(1)]
 
 
 ## A copy of `e` aimed at `who` (to reword a step's target).
@@ -289,6 +323,13 @@ static func _phrase(e: EffectData, bold: bool) -> String:
 		&"replay_spells":
 			var sl: String = CardData.LAND_NAMES[e.filter_land] + " " if e.filter_land >= 0 else ""
 			s = "Cast every %sspell you've cast this game again (random targets)" % sl
+		&"mill":
+			var whose: String = "your" if e.who == &"own_hero" else "your rival's"
+			s = "Remove the top card of %s deck" % whose if e.amount <= 1 else "Remove the top %d cards of %s deck" % [e.amount, whose]
+		&"copy_to_hand":
+			s = "Add a copy of %s to your hand" % x
+		&"clone":
+			s = "Summon a copy of %s" % x if e.amount <= 1 else "Summon %d copies of %s" % [e.amount, x]
 		&"add_to_hand", &"shuffle_into_deck", &"summon":
 			var made: CardData = CardDB.card(e.card_id) if CardDB.has_card(e.card_id) else null
 			var nm: String = made.display_name if made else String(e.card_id).capitalize()
@@ -324,6 +365,11 @@ static func _phrase(e: EffectData, bold: bool) -> String:
 			s = String(e.op)
 	if e.scale != &"":
 		s = _scaled(e, s, x, bold)
+	if e.repeat != &"":
+		var each: String = Scaling.each_text(e.repeat)
+		if _spell:
+			each = each.replace("each other ", "each ")
+		s += " " + each
 	# "it" sentences continue an earlier clause, so they start lower-case.
 	if x == "it" and not s.begins_with("["):
 		s = s.substr(0, 1).to_lower() + s.substr(1)

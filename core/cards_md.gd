@@ -18,7 +18,7 @@ const INTS: Array[String] = ["level", "cost", "attack", "health", "spell_power"]
 const ALIASES: Dictionary = {"note": "rules_note", "follower": "follower_id"}
 ## Effect fields after "when op", in the order they are written.
 const EFFECT_KEYS: Array[String] = ["who", "amount", "amount2", "keyword", "filter_kind", "filter_land", "combo",
-	"cond", "card_id", "tribe", "need", "gift", "need_cond", "scale", "scale_per"]
+	"cond", "card_id", "tribe", "need", "gift", "need_cond", "scale", "scale_per", "option", "repeat"]
 
 
 ## Applies the file's text to `cards` / `list` (CardDB's tables): changes existing cards in place, adds
@@ -309,7 +309,7 @@ const HEADER := """<!--
     land:         mushroom | ember | candy | frost | dunes | neutral
     cost, attack, health, level, spell_power:   whole numbers
     keywords:     comma list of guard, bubble, dash, venom, leech, flurry, hidden, second_wind,
-                  sturdy, bask, hardened  (empty = none)
+                  sturdy, bask, hardened, charge, first_strike  (empty = none)
     tribe:        beast | flyer | blob | sprout | spirit  (empty = none)
     legendary, field, curse, allows_40:   yes/no (default no)
     collectible, deck_legal:              yes/no (default yes)
@@ -318,9 +318,27 @@ const HEADER := """<!--
     effect:       one line per ability step:  effect: <when> <op> key=value key=value ...
                   e.g.  effect: on_play damage who=chosen_enemy_creature amount=3
                   keys: who amount amount2 keyword filter_kind filter_land combo cond card_id
-                        tribe need gift need_cond scale scale_per
+                        tribe need gift need_cond scale scale_per option repeat
                   The whens, ops and whos the cards use today are listed below; copying a
                   line from a similar card is the easiest way to get one right.
+
+  Building blocks (see the cards named after each for a working example)
+    Choose one    give on_play steps option=1 or option=2; the player picks one when playing it.
+                  Steps without option= always run.             (Fork in the Path, Twin Tides)
+    For each      repeat=<count> runs the step once per point of the count:
+                    effect: on_play damage who=random_enemy amount=1 repeat=all_creatures
+                  counts: all_creatures own_creatures enemy_creatures hand enemy_hand own_deck
+                          enemy_deck deaths own_deaths spells armour max_magic cards_played
+                  (scale=<count> scale_per=N instead adds N to the amount per point.)
+    Mill          op mill amount=N who=enemy_hero: the top N cards of that deck go to its discard.
+    Copies        op copy_to_hand who=<creature>: a copy of that creature's card to your hand.
+                  op clone who=<creature>: summon a copy of that creature on your side.
+    If ...        need_cond=<name>:<number> makes a step happen only if it is true:
+                    own_creatures_at_least enemy_creatures_at_least enemy_deck_at_most
+                    enemy_hand_at_least hand_at_most hero_hp_at_most enemy_hero_hp_at_most
+                    cards_played_at_least max_magic_at_least deaths_at_least
+                  e.g.  effect: on_play mill who=enemy_hero amount=5 need_cond=enemy_hand_at_least:6
+    Random        who=random_enemy (a creature or the hero), random_enemy_creature, random_own_creature
 
   Effect words in use
 %USED%

@@ -175,7 +175,11 @@ static func _validate_play(s: GameState, a: Action) -> String:
 	# Neutral creatures belong to no land, so they need no lanes of one.
 	if c.kind == CardData.Kind.CREATURE and c.land != CardData.Land.NEUTRAL and Lands.count_after_play(s, a.player, a.lane, c.land) < c.level:
 		return "Needs %d %s lane%s" % [c.level, CardData.LAND_NAMES[c.land], "" if c.level == 1 else "s"]
-	return _validate_targets(s, a.player, _played_form(s, a.player, a.lane, c), &"on_play", a.lane if c.kind != CardData.Kind.SPELL else -1, a.targets)
+	var form: CardData = _played_form(s, a.player, a.lane, c)
+	# Choose One: the play must name option 0 or 1.
+	if form.has_choice(&"on_play") and (a.choice < 0 or a.choice > 1):
+		return "Choose one first"
+	return _validate_targets(s, a.player, form, &"on_play", a.lane if c.kind != CardData.Kind.SPELL else -1, a.targets, a.choice)
 
 
 ## True if creature card `c` from player p's hand would merge with p's creature in `lane`.
@@ -213,8 +217,8 @@ static func _validate_boop(s: GameState, a: Action) -> String:
 
 
 ## Chosen targets for the card's `when` effects (on_play when played, on_boop when booped).
-static func _validate_targets(s: GameState, p: int, c: CardData, when: StringName, source_lane: int, targets: Array[Dictionary]) -> String:
-	var who: StringName = Targeting.chosen_who(c, when)
+static func _validate_targets(s: GameState, p: int, c: CardData, when: StringName, source_lane: int, targets: Array[Dictionary], choice: int = -1) -> String:
+	var who: StringName = Targeting.chosen_who(c, when, choice)
 	if who == &"":
 		return ""
 	var valid: Array[Dictionary] = Targeting.valid(s, p, who, source_lane)
@@ -358,10 +362,15 @@ static func legal_actions(s: GameState) -> Array[Action]:
 				if c.kind != CardData.Kind.SPELL:
 					lanes = [0, 1, 2, 3]
 				for lane: int in lanes:
-					for t: Array[Dictionary] in _target_options(s, p, _played_form(s, p, lane, c), &"on_play", lane):
-						var a: Action = Action.play(p, i, lane, t)
-						if validate(s, a) == "":
-							out.append(a)
+					var form: CardData = _played_form(s, p, lane, c)
+					var choices: Array[int] = [-1]
+					if form.has_choice(&"on_play"):
+						choices = [0, 1]
+					for ch: int in choices:
+						for t: Array[Dictionary] in _target_options(s, p, form, &"on_play", lane, ch):
+							var a: Action = Action.play(p, i, lane, t, ch)
+							if validate(s, a) == "":
+								out.append(a)
 			for lane: int in GameState.SPOTS:
 				var cr: GameState.CreatureState = s.players[p].at(lane)
 				if cr == null or not cr.card.has_effect(&"on_boop"):
@@ -378,9 +387,26 @@ static func legal_actions(s: GameState) -> Array[Action]:
 	return out
 
 
-static func _target_options(s: GameState, p: int, c: CardData, when: StringName, source_lane: int) -> Array[Array]:
+## True if hand card `hand_index` can be played into `lane` (-1 for spells) with some option and
+## targets: what the hand and lane highlights show before the player has picked any.
+static func can_play(s: GameState, p: int, hand_index: int, lane: int) -> bool:
+	if hand_index < 0 or hand_index >= s.players[p].hand.size():
+		return false
+	var c: CardData = s.players[p].hand[hand_index]
+	var form: CardData = _played_form(s, p, lane, c)
+	var choices: Array[int] = [-1]
+	if form.has_choice(&"on_play"):
+		choices = [0, 1]
+	for ch: int in choices:
+		for t: Array[Dictionary] in _target_options(s, p, form, &"on_play", lane, ch):
+			if validate(s, Action.play(p, hand_index, lane, t, ch)) == "":
+				return true
+	return false
+
+
+static func _target_options(s: GameState, p: int, c: CardData, when: StringName, source_lane: int, choice: int = -1) -> Array[Array]:
 	var out: Array[Array] = []
-	var who: StringName = Targeting.chosen_who(c, when)
+	var who: StringName = Targeting.chosen_who(c, when, choice)
 	if who == &"":
 		var empty: Array[Dictionary] = []
 		out.append(empty)
@@ -398,12 +424,12 @@ static func _target_options(s: GameState, p: int, c: CardData, when: StringName,
 	return out
 
 
-## Ready (or just played with Dash), not frozen or booped, attacks left, and ATK above 0.
+## Ready (or just played with Dash or Charge), not frozen or booped, attacks left, and ATK above 0.
 static func can_attack(s: GameState, p: int, lane: int) -> bool:
 	var cr: GameState.CreatureState = s.players[p].at(lane)
 	if cr == null or cr.is_frozen() or cr.booped:
 		return false
-	if not cr.ready and not (cr.played_turn == s.turn and has_keyword(s, p, lane, &"dash")):
+	if not cr.ready and not (cr.played_turn == s.turn and (has_keyword(s, p, lane, &"dash") or has_keyword(s, p, lane, &"charge"))):
 		return false
 	var allowed: int = 2 if has_keyword(s, p, lane, &"flurry") else 1
 	return cr.attacks_used < allowed and effective_attack(s, p, lane) > 0
@@ -422,7 +448,8 @@ static func attack_targets(s: GameState, p: int, lane: int) -> Array[int]:
 			continue
 		out.append(l)
 	var mine: GameState.CreatureState = s.players[p].at(lane)
-	if not guarded and mine and mine.ready:
+	# Charge: may go straight for the enemy hero on the turn it is played (Dash may not).
+	if not guarded and mine and (mine.ready or (mine.played_turn == s.turn and has_keyword(s, p, lane, &"charge"))):
 		out.append(-1)
 	return out
 
@@ -450,20 +477,20 @@ static func _play(s: GameState, a: Action, ev: Array[GameEvent]) -> void:
 	var merging: bool = can_merge(s, p, a.lane, c)
 	match c.kind:
 		CardData.Kind.CREATURE when merging:
-			_merge(s, p, a.lane, c, a.targets, ev)
+			_merge(s, p, a.lane, c, a.targets, ev, a.choice)
 		CardData.Kind.CREATURE:
 			enter_creature(s, p, a.lane, c, ev)
 			ev.append(GameEvent.make(&"creature_played", {"player": p, "lane": a.lane, "card": c.id}))
 			_enter_follower(s, p, a.lane, c, ev)
 			Lands.claim(s, p, a.lane, c, ev)
 			for i: int in _on_play_times(s, p, c):
-				Effects.run(s, p, a.lane, c, &"on_play", a.targets, ev)
+				Effects.run(s, p, a.lane, c, &"on_play", a.targets, ev, {"choice": a.choice})
 		CardData.Kind.BUILDING:
 			ps.lane(a.lane).building = c
 			ev.append(GameEvent.make(&"building_played", {"player": p, "lane": a.lane, "card": c.id}))
 			Lands.claim(s, p, a.lane, c, ev)
 			for i: int in _on_play_times(s, p, c):
-				Effects.run(s, p, a.lane, c, &"on_play", a.targets, ev)
+				Effects.run(s, p, a.lane, c, &"on_play", a.targets, ev, {"choice": a.choice})
 		CardData.Kind.SPELL:
 			ev.append(GameEvent.make(&"spell_cast", {"player": p, "card": c.id}))
 			GameHistory.record_spell(ps, c)
@@ -476,7 +503,7 @@ static func _play(s: GameState, a: Action, ev: Array[GameEvent]) -> void:
 			for i: int in times:
 				if i > 0:
 					ev.append(GameEvent.make(&"spell_echoed", {"player": p, "card": c.id}))
-				Effects.run(s, p, -1, c, &"on_play", a.targets, ev)
+				Effects.run(s, p, -1, c, &"on_play", a.targets, ev, {"choice": a.choice})
 			if not c.field:
 				ps.discard.append(c)
 			_grow_held(s, p, ev)
@@ -549,7 +576,7 @@ static func _grow_held(s: GameState, p: int, ev: Array[GameEvent]) -> void:
 				ev.append(GameEvent.make(&"hand_card_grew", {"player": p, "index": i, "card": ps.hand[i].id}))
 
 
-static func _merge(s: GameState, p: int, lane: int, c: CardData, targets: Array[Dictionary], ev: Array[GameEvent]) -> void:
+static func _merge(s: GameState, p: int, lane: int, c: CardData, targets: Array[Dictionary], ev: Array[GameEvent], choice: int = -1) -> void:
 	var cr: GameState.CreatureState = s.players[p].at(lane)
 	var into: CardData = CardDB.card(c.merges_into)
 	var from: CardData = cr.card
@@ -560,7 +587,7 @@ static func _merge(s: GameState, p: int, lane: int, c: CardData, targets: Array[
 		cr.hidden = true
 	ev.append(GameEvent.make(&"creature_merged", {"player": p, "lane": lane, "from": from.id, "card": c.id, "into": into.id}))
 	for i: int in _on_play_times(s, p, into):
-		Effects.run(s, p, lane, into, &"on_play", targets, ev)
+		Effects.run(s, p, lane, into, &"on_play", targets, ev, {"choice": choice})
 
 
 static func _end_turn(s: GameState, ev: Array[GameEvent]) -> void:
@@ -998,7 +1025,8 @@ static func replay_spells(s: GameState, p: int, land: int, ev: Array[GameEvent])
 		if c.field or (land >= 0 and c.land != land) or _replays(c):
 			continue
 		var targets: Array[Dictionary] = []
-		var who: StringName = Targeting.chosen_who(c, &"on_play")
+		var pick: int = s.rng.randi_range(0, 1) if c.has_choice(&"on_play") else -1
+		var who: StringName = Targeting.chosen_who(c, &"on_play", pick)
 		if who != &"":
 			var valid: Array[Dictionary] = Targeting.valid(s, p, who, -1)
 			var needed: int = Targeting.needed(who)
@@ -1007,7 +1035,7 @@ static func replay_spells(s: GameState, p: int, land: int, ev: Array[GameEvent])
 			_shuffle_dicts(s, valid)
 			targets.assign(valid.slice(0, needed))
 		ev.append(GameEvent.make(&"spell_replayed", {"player": p, "card": c.id}))
-		Effects.run(s, p, -1, c, &"on_play", targets, ev)
+		Effects.run(s, p, -1, c, &"on_play", targets, ev, {"choice": pick})
 		resolve_deaths(s, ev)
 
 
@@ -1035,6 +1063,17 @@ static func add_to_hand(s: GameState, p: int, c: CardData, ev: Array[GameEvent])
 	else:
 		ps.hand.append(c)
 		ev.append(GameEvent.make(&"card_added", {"player": p, "card": c.id}))
+
+
+## The top `n` cards of p's deck go to p's discard pile (fewer if the deck runs out).
+static func mill(s: GameState, p: int, n: int, ev: Array[GameEvent]) -> void:
+	var ps: GameState.PlayerState = s.players[p]
+	var gone: Array[StringName] = []
+	for i: int in mini(n, ps.deck.size()):
+		var c: CardData = ps.deck.pop_back()
+		ps.discard.append(c)
+		gone.append(c.id)
+	ev.append(GameEvent.make(&"milled", {"player": p, "cards": gone, "count": gone.size()}))
 
 
 ## `n` copies of `c` into p's deck at random places.

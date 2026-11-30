@@ -122,7 +122,7 @@ func test_blazehorn() -> bool:
 	assert_eq(s.players[1].lanes[1].creature, null, "cinderpup (1 hp) destroyed")
 	assert_true(&"creature_destroyed" in Fx.types(ev), "destroyed event")
 	assert_eq(s.players[1].discard[0].id, &"cinderpup", "to owner's discard")
-	assert_true(Rules.has_keyword(s, 0, 1, &"dash"), "dash")
+	assert_true(Rules.has_keyword(s, 0, 1, &"charge"), "charge")
 	return true
 
 

@@ -332,8 +332,9 @@ func _follow(w: CardWidget, mouse: Vector2) -> void:
 		_hide_3d()
 
 
-func _hide_3d() -> void:
-	if drag_card:
+## Hides the 3D drag card; a card just let go over the board (parked for its landing) stays unless `force`.
+func _hide_3d(force: bool = false) -> void:
+	if drag_card and (force or not drag_card.is_parked()):
 		drag_card.hide_card()
 
 
@@ -367,7 +368,17 @@ func _input(event: InputEvent) -> void:
 		var i: int = _drag
 		_drag = -1
 		_cards[i].modulate.a = 1.0
-		_hide_3d()
+		# Over the board the 3D card stays put for a moment so playback can glide it onto its lane;
+		# the 2D card stays hidden meanwhile so it doesn't flash back into the hand.
+		if drag_card and drag_card.visible:
+			drag_card.park()
+			_cards[i].modulate.a = 0.0
+			var w: CardWidget = _cards[i]
+			get_tree().create_timer(DragCard3D.PARK_WAIT).timeout.connect(func() -> void:
+				if is_instance_valid(w):
+					w.modulate.a = 1.0)
+		else:
+			_hide_3d()
 		last_drop_pos = mb.position
 		card_dropped.emit(i, mb.position)
 		_layout()
@@ -375,10 +386,10 @@ func _input(event: InputEvent) -> void:
 
 ## Return a dragged card to its place (drop rejected).
 func cancel_drag() -> void:
-	if _drag >= 0 and _drag < _cards.size():
-		_cards[_drag].modulate.a = 1.0
+	for w: CardWidget in _cards:
+		w.modulate.a = 1.0
 	_drag = -1
-	_hide_3d()
+	_hide_3d(true)
 	_layout()
 
 

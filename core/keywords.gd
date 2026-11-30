@@ -3,13 +3,13 @@ extends RefCounted
 ## Names and one-line rules of the keywords and card mechanics (spec section 4).
 
 ## Printed order on cards.
-const ORDER: Array[StringName] = [&"guard", &"bubble", &"dash", &"venom", &"leech", &"flurry", &"hidden", &"second_wind", &"sturdy", &"bask", &"hardened"]
+const ORDER: Array[StringName] = [&"guard", &"bubble", &"dash", &"venom", &"leech", &"flurry", &"hidden", &"second_wind", &"sturdy", &"bask", &"hardened", &"charge", &"first_strike"]
 
 const NAMES: Dictionary = {
 	&"guard": "Guard", &"bubble": "Bubble", &"dash": "Dash", &"venom": "Venom",
 	&"leech": "Leech", &"flurry": "Flurry", &"hidden": "Hidden", &"second_wind": "Second Wind",
 	&"hush": "Hush", &"dream_up": "Dream Up", &"combo": "Combo", &"spell_power": "Spell Power",
-	&"field": "Field", &"armour": "Armour", &"level_up": "Level up", &"sturdy": "Sturdy", &"bask": "Bask", &"hardened": "Battle-hardened",
+	&"field": "Field", &"armour": "Armour", &"level_up": "Level up", &"sturdy": "Sturdy", &"bask": "Bask", &"hardened": "Battle-hardened", &"charge": "Charge", &"first_strike": "First Strike", &"choose_one": "Choose one",
 	&"last_breath": "Last Breath", &"drain": "Drain", &"scaling": "Grows", &"curse": "Curse", &"dark_gift": "Dark Gift", &"echo": "Echo", &"follower": "Follower", &"when_drawn": "When drawn",
 }
 
@@ -31,6 +31,9 @@ const RULES: Dictionary = {
 	&"sturdy": "Takes 1 less damage from every hit.",
 	&"bask": "At the end of your turn, if it didn't attack, it gets +1/+1.",
 	&"hardened": "Each time it attacks and survives, it gets +1/+1.",
+	&"charge": "Can attack anything, even the enemy hero, on the turn it is played.",
+	&"first_strike": "When it attacks, it hits first: if that destroys the defender, it takes no hit back.",
+	&"choose_one": "When you play it, pick one of its two effects.",
 	&"last_breath": "Happens when this creature dies (not if it's Hushed).",
 	&"drain": "Deals the damage, and this creature gains that much HP (a spell or building heals your hero instead). An empty lane drains the enemy hero.",
 	&"scaling": "The number grows during the game. The card in your hand shows what it is right now.",

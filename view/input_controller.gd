@@ -20,6 +20,8 @@ var _is_boop: bool = false
 var _card: CardData
 var _targets: Array[Dictionary] = []
 var _needed: int = 0
+## Choose One: the option picked for the card being played (0 or 1), -1 for other cards.
+var _choice: int = -1
 var _aim_lane: int = -1
 ## While aiming: the enemy lane under the pointer (-1 hero, -2 nothing); its creature's tag grows.
 var aim_target: int = -2
@@ -46,7 +48,7 @@ func on_drag_started(i: int) -> void:
 	_clear_highlights()
 	if _card.kind != CardData.Kind.SPELL:
 		for l: int in 4:
-			if Rules.validate(_state(), Action.play(_human(), i, l)) == "":
+			if Rules.can_play(_state(), _human(), i, l):
 				var merge: bool = Rules.can_merge(_state(), _human(), l, _card)
 				match_ctl.board.island(_human(), l).set_highlight(Island.Highlight.MERGE if merge else Island.Highlight.VALID)
 				if merge:
@@ -63,17 +65,45 @@ func on_dropped(i: int, screen_pos: Vector2) -> void:
 	if screen_pos.y > hand_top - 10.0:
 		match_ctl.hand.cancel_drag()
 		return
-	if _card.kind == CardData.Kind.SPELL:
-		_begin_card_targets(i, -1, false)
+	var lane: int = -1
+	if _card.kind != CardData.Kind.SPELL:
+		var hit: Dictionary = match_ctl.board.lane_at_screen(match_ctl.rig.camera, screen_pos)
+		if hit.is_empty() or int(hit["player"]) != _human():
+			match_ctl.hand.cancel_drag()
+			return
+		lane = int(hit["lane"])
+	_choice = -1
+	var form: CardData = _card if lane < 0 else Rules.played_form(_state(), _human(), lane, _card)
+	if form.has_choice(&"on_play"):
+		# Choose One: the two options show as two cards; the pick decides the targets that follow.
+		_choice = await pick_option(form)
+		if _choice < 0 or mode != Mode.IDLE or not enabled:
+			_choice = -1
+			match_ctl.hand.cancel_drag()
+			return
+	if _card.kind == CardData.Kind.SPELL or Targeting.chosen_who(form, &"on_play", _choice) != &"":
+		_begin_card_targets(i, lane, false)
 		return
-	var hit: Dictionary = match_ctl.board.lane_at_screen(match_ctl.rig.camera, screen_pos)
-	if hit.is_empty() or int(hit["player"]) != _human():
-		match_ctl.hand.cancel_drag()
-		return
-	if Targeting.chosen_who(Rules.played_form(_state(), _human(), int(hit["lane"]), _card), &"on_play") != &"":
-		_begin_card_targets(i, int(hit["lane"]), false)
-		return
-	_request(Action.play(_human(), i, int(hit["lane"])))
+	_request(Action.play(_human(), i, lane, [], _choice))
+
+
+## Shows a Choose One card's two options as cards; returns 0 or 1, or -1 if the player backs out.
+func pick_option(c: CardData) -> int:
+	var cards: Array[CardData] = [option_card(c, 0), option_card(c, 1)]
+	return await match_ctl.picker.open(cards, "CHOOSE ONE", "Pick what %s does  (right-click to cancel)" % c.display_name, true)
+
+
+## The card as it reads with only option `i` (0 or 1) of its Choose One.
+static func option_card(c: CardData, i: int) -> CardData:
+	var d: CardData = c.duplicate()
+	var effs: Array[EffectData] = []
+	for e: EffectData in c.effects:
+		if e.option == 0 or e.option == i + 1:
+			var x: EffectData = e.duplicate()
+			x.option = 0
+			effs.append(x)
+	d.effects = effs
+	return d
 
 
 ## Cards (and boops) with chosen targets collect them before the action is sent.
@@ -83,7 +113,7 @@ func _begin_card_targets(hand_index: int, lane: int, boop: bool) -> void:
 	_is_boop = boop
 	_targets = []
 	var form: CardData = _card if boop or lane < 0 else Rules.played_form(_state(), _human(), lane, _card)
-	var who: StringName = Targeting.chosen_who(form, &"on_boop" if boop else &"on_play")
+	var who: StringName = Targeting.chosen_who(form, &"on_boop" if boop else &"on_play", -1 if boop else _choice)
 	if who == &"":
 		_send()
 		return
@@ -111,7 +141,7 @@ func _send() -> void:
 	if _is_boop:
 		_request(Action.boop(_human(), _lane, _targets))
 	else:
-		_request(Action.play(_human(), _hand_index, _lane, _targets))
+		_request(Action.play(_human(), _hand_index, _lane, _targets, _choice))
 
 
 func _request(a: Action) -> void:

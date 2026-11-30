@@ -254,7 +254,11 @@ func _begin(opening: Array[GameEvent]) -> void:
 func _process(delta: float) -> void:
 	if driver:
 		driver.process(delta)
-	if picker and picker.is_open() and not human_choosing():
+	if picker and picker.is_choose_one():
+		# Choose One stays open while it is still your turn to play.
+		if state.active != HUMAN or state.phase != GameState.Phase.MAIN or busy:
+			picker.force(-1)
+	elif picker and picker.is_open() and not human_choosing():
 		picker.force(-1)
 	# The pick was settled elsewhere (online turn clock): close the mulligan with what is marked.
 	if mulligan and mulligan.is_open() and (not human_choosing() or results.visible):
@@ -366,6 +370,32 @@ func _demo_act(act: String) -> void:
 		var bits: PackedStringArray = act.split(":")
 		await perform(Action.play(HUMAN, Fx_give(StringName(bits[1])), int(bits[2])))
 		return
+	if act.begins_with("drag:"):
+		# A hand card dragged onto a lane (or the board for a spell, lane -1) and let go, like the
+		# mouse would: drag:<id>:<lane>
+		var dbits: PackedStringArray = act.split(":")
+		var dl: int = int(dbits[2])
+		if dl >= 0:
+			state.players[0].put(dl, null)
+			sync_all()
+		busy = false
+		var di: int = Fx_give(StringName(dbits[1]))
+		refresh_ui()
+		await get_tree().process_frame
+		var to: Vector2 = rig.camera.unproject_position(board.anchor(HUMAN, dl if dl >= 0 else 1)) if dl >= 0 else get_viewport().get_visible_rect().size * Vector2(0.5, 0.45)
+		var from: Vector2 = hand.rest_position(di)
+		hand.begin_drag_for_test(di)
+		input.on_drag_started(di)
+		for k: int in 24:
+			hand.drag_to_for_test(from.lerp(to, float(k) / 23.0))
+			await get_tree().process_frame
+		var up := InputEventMouseButton.new()
+		up.button_index = MOUSE_BUTTON_LEFT
+		up.pressed = false
+		up.position = to
+		up.global_position = to
+		Input.parse_input_event(up)
+		return
 	if act.begins_with("hits:"):
 		# Your hero has been hit N times this game, then cast/play what follows: hits:<n>:<card>
 		var bits: PackedStringArray = act.split(":")
@@ -374,14 +404,16 @@ func _demo_act(act: String) -> void:
 		refresh_ui()
 		return
 	if act.begins_with("cast:"):
-		# Any spell, aimed at the first valid targets.
-		var c: CardData = CardDB.card(StringName(act.substr(5)))
-		var who: StringName = Targeting.chosen_who(c, &"on_play")
+		# Any spell, aimed at the first valid targets: cast:<id>[:<Choose One option 0/1>]
+		var cbits: PackedStringArray = act.substr(5).split(":")
+		var c: CardData = CardDB.card(StringName(cbits[0]))
+		var choice: int = (int(cbits[1]) if cbits.size() > 1 else 0) if c.has_choice(&"on_play") else -1
+		var who: StringName = Targeting.chosen_who(c, &"on_play", choice)
 		var valid: Array[Dictionary] = Targeting.valid(state, HUMAN, who)
 		var targets: Array[Dictionary] = []
 		for t: int in mini(0 if who == &"" else Targeting.needed(who), valid.size()):
 			targets.append(valid[t])
-		await perform(Action.play(HUMAN, Fx_give(c.id), -1, targets))
+		await perform(Action.play(HUMAN, Fx_give(c.id), -1, targets, choice))
 		return
 	match act:
 		"melt":
@@ -555,6 +587,21 @@ func _go_menu() -> void:
 		get_tree().change_scene_to_file(menu_scene)
 
 
+## The hand, the magic gems and the card piles as the state has them now, without the rest of the
+## HUD: playback calls this as a batch starts, so a played card leaves the hand at once and drawn
+## cards fly in right away instead of after the animations.
+func refresh_hand() -> void:
+	if stacks:
+		var tops: Array = []
+		for p: int in 2:
+			var d: Array[CardData] = state.players[p].discard
+			tops.append(d[d.size() - 1] if not d.is_empty() else null)
+		stacks.set_counts([state.players[0].deck.size(), state.players[1].deck.size()], [state.players[0].discard.size(), state.players[1].discard.size()], tops)
+	hand.show_hand(state.players[HUMAN].hand, hand_playable(), hand_costs(), hand_nows())
+	hand.set_combo(state.active == HUMAN and state.players[HUMAN].cards_played > 0)
+	hud.set_magic(state, HUMAN)
+
+
 ## Refresh HUD, hand and input availability from the state.
 func refresh_ui() -> void:
 	hud.refresh(state, HUMAN)
@@ -587,7 +634,7 @@ func hand_playable() -> Array[bool]:
 			ok = Rules.card_cost(state, HUMAN, cards[i]) <= state.players[HUMAN].magic
 		else:
 			for l: int in 4:
-				if Rules.validate(state, Action.play(HUMAN, i, l)) == "":
+				if Rules.can_play(state, HUMAN, i, l):
 					ok = true
 					break
 		playable.append(ok and state.active == HUMAN)

@@ -16,7 +16,7 @@
     land:         mushroom | ember | candy | frost | dunes | neutral
     cost, attack, health, level, spell_power:   whole numbers
     keywords:     comma list of guard, bubble, dash, venom, leech, flurry, hidden, second_wind,
-                  sturdy, bask, hardened  (empty = none)
+                  sturdy, bask, hardened, charge, first_strike  (empty = none)
     tribe:        beast | flyer | blob | sprout | spirit  (empty = none)
     legendary, field, curse, allows_40:   yes/no (default no)
     collectible, deck_legal:              yes/no (default yes)
@@ -25,24 +25,43 @@
     effect:       one line per ability step:  effect: <when> <op> key=value key=value ...
                   e.g.  effect: on_play damage who=chosen_enemy_creature amount=3
                   keys: who amount amount2 keyword filter_kind filter_land combo cond card_id
-                        tribe need gift need_cond scale scale_per
+                        tribe need gift need_cond scale scale_per option repeat
                   The whens, ops and whos the cards use today are listed below; copying a
                   line from a similar card is the easiest way to get one right.
+
+  Building blocks (see the cards named after each for a working example)
+    Choose one    give on_play steps option=1 or option=2; the player picks one when playing it.
+                  Steps without option= always run.             (Fork in the Path, Twin Tides)
+    For each      repeat=<count> runs the step once per point of the count:
+                    effect: on_play damage who=random_enemy amount=1 repeat=all_creatures
+                  counts: all_creatures own_creatures enemy_creatures hand enemy_hand own_deck
+                          enemy_deck deaths own_deaths spells armour max_magic cards_played
+                  (scale=<count> scale_per=N instead adds N to the amount per point.)
+    Mill          op mill amount=N who=enemy_hero: the top N cards of that deck go to its discard.
+    Copies        op copy_to_hand who=<creature>: a copy of that creature's card to your hand.
+                  op clone who=<creature>: summon a copy of that creature on your side.
+    If ...        need_cond=<name>:<number> makes a step happen only if it is true:
+                    own_creatures_at_least enemy_creatures_at_least enemy_deck_at_most
+                    enemy_hand_at_least hand_at_most hero_hp_at_most enemy_hero_hp_at_most
+                    cards_played_at_least max_magic_at_least deaths_at_least
+                  e.g.  effect: on_play mill who=enemy_hero amount=5 need_cond=enemy_hand_at_least:6
+    Random        who=random_enemy (a creature or the hero), random_enemy_creature, random_own_creature
 
   Effect words in use
     when: after_damage aura end_of_turn field_aura field_end field_start in_hand on_any_death
           on_boop on_destroyed on_draw on_hurt on_level_up on_play start_of_turn
-    op: add_to_hand armour bounce buff buff_hand copy_rival cost_per_death damage dark_moon destroy
-          doom double_stats drain draw dream_up echo echo_death freeze gain_magic give_keyword
-          grow_magic heal hush land_draw lane_atk lane_damage_taken lane_hp lane_keyword move
-          next_spell_twice no_quirk off_land_atk on_land_atk on_land_hp opposing_atk replay_spells
-          resurrect return_building return_from_discard shuffle_into_deck spell_discount
-          split_damage sprout_meadow steal_creature steal_hand summon swap temp_atk transform
+    op: add_to_hand armour bounce buff buff_hand clone copy_rival copy_to_hand cost_per_death
+          damage dark_moon destroy doom double_stats drain draw dream_up echo echo_death freeze
+          gain_magic give_keyword grow_magic heal hush land_draw lane_atk lane_damage_taken lane_hp
+          lane_keyword mill move next_spell_twice no_quirk off_land_atk on_land_atk on_land_hp
+          opposing_atk replay_spells resurrect return_building return_from_discard
+          shuffle_into_deck spell_discount split_damage sprout_meadow steal_creature steal_hand
+          summon swap temp_atk transform
     who: all_away_creatures all_creatures all_enemy_creatures all_own_creatures chosen_creature
           chosen_damaged_enemy chosen_discard_creature chosen_enemy_creature chosen_frozen_enemy
           chosen_own_creature chosen_own_empty_lane chosen_two_own_creatures
           chosen_undamaged_creature damaged_creature enemy_hero lane_creature opposing
-          other_enemies own_hero own_on_land same_target self
+          other_enemies own_hero own_on_land random_enemy same_target self
 
   Playing online: both players need the same cards, so share the edited file (the version check
   refuses a match between different card lists).
@@ -149,7 +168,7 @@ merges_into: mossback_colossus
 effect: on_play buff who=all_own_creatures amount2=1
 
 ## Bog Toad
-> Sturdy.
+> Sturdy. On play: Choose one: Gain 3 armour; or summon a 1/2 Sporeling.
 id: bog_toad
 kind: creature
 land: mushroom
@@ -159,6 +178,8 @@ attack: 2
 health: 4
 keywords: sturdy
 tribe: beast
+effect: on_play armour who=own_hero amount=3 option=1
+effect: on_play summon who=own_hero amount=1 card_id=sporeling option=2
 
 ## Carrion Hound
 > Whenever a creature dies, give this creature +1/+1.
@@ -178,7 +199,7 @@ effect: on_any_death buff who=self amount=1 amount2=1
 id: glimmer_morel
 kind: creature
 land: mushroom
-level: 2
+level: 1
 cost: 3
 attack: 3
 health: 4
@@ -218,7 +239,7 @@ effect: on_boop heal who=own_hero amount=2
 id: grave_toad
 kind: creature
 land: mushroom
-level: 2
+level: 1
 cost: 4
 attack: 4
 health: 4
@@ -231,7 +252,7 @@ effect: on_destroyed damage who=all_enemy_creatures amount=2
 id: moss_oracle
 kind: creature
 land: mushroom
-level: 2
+level: 1
 cost: 4
 attack: 3
 health: 4
@@ -244,7 +265,7 @@ effect: on_play dream_up who=own_hero filter_kind=spell
 id: rootstalker
 kind: creature
 land: mushroom
-level: 2
+level: 1
 cost: 4
 attack: 3
 health: 5
@@ -299,7 +320,7 @@ effect: on_any_death buff who=self amount=2 amount2=2
 id: elder_shroomhulk
 kind: creature
 land: mushroom
-level: 3
+level: 2
 cost: 7
 attack: 5
 health: 8
@@ -312,7 +333,7 @@ effect: on_boop heal who=all_own_creatures amount=3
 id: mycelia_spore_weaver
 kind: creature
 land: mushroom
-level: 3
+level: 2
 cost: 9
 attack: 7
 health: 9
@@ -326,7 +347,7 @@ effect: on_destroyed resurrect who=self amount=4 keyword=last_breath
 id: ancient_hollowneck
 kind: creature
 land: mushroom
-level: 3
+level: 2
 cost: 10
 attack: 9
 health: 10
@@ -426,13 +447,13 @@ cost: 2
 effect: on_play return_from_discard who=chosen_discard_creature
 
 ## Spore Cache
-> Heal your hero 2. Shuffle two Healing Spores into your deck.
+> Heal your hero 2. Shuffle five Healing Spores into your deck.
 id: spore_cache
 kind: spell
 land: mushroom
 cost: 2
 effect: on_play heal who=own_hero amount=2
-effect: on_play shuffle_into_deck who=own_hero amount=2 card_id=healing_spore
+effect: on_play shuffle_into_deck who=own_hero amount=5 card_id=healing_spore
 
 ## Grave Bloom
 > Summon a random creature of yours that died this game.
@@ -449,6 +470,15 @@ kind: spell
 land: mushroom
 cost: 3
 effect: on_play temp_atk who=all_own_creatures amount=2
+
+## Mycelium Feast
+> Heal your hero 2 for each creature you control. Draw a card.
+id: mycelium_feast
+kind: spell
+land: mushroom
+cost: 3
+effect: on_play heal who=own_hero amount=2 repeat=own_creatures
+effect: on_play draw who=own_hero amount=1
 
 ## Spore Bloom
 > Field. Start of each turn: That player's first Meadow lane grows into Mushroom Forest. Creatures on Mushroom Forest have +1 HP.
@@ -485,6 +515,14 @@ kind: spell
 land: mushroom
 cost: 5
 effect: on_play summon who=own_hero amount=3 card_id=sporeling
+
+## Spore Mirror
+> Summon a copy of a creature.
+id: spore_mirror
+kind: spell
+land: mushroom
+cost: 5
+effect: on_play clone who=chosen_creature
 
 ## Mourning Toll
 > Deal damage equal to the number of your creatures that died this game to all enemy creatures.
@@ -632,16 +670,18 @@ merges_into: twinflame_hound
 effect: on_hurt buff who=self amount=1
 
 ## Ember Wyrmling
-> Bask.
+> Bask. On play: Choose one: Deal 2 damage to an enemy creature; or give this creature +1/+1.
 id: ember_wyrmling
 kind: creature
 land: ember
-level: 2
+level: 1
 cost: 3
 attack: 3
 health: 3
 keywords: bask
 tribe: flyer
+effect: on_play damage who=chosen_enemy_creature amount=2 option=1
+effect: on_play buff who=self amount=1 amount2=1 option=2
 
 ## Flame Tiki
 > Spell Power +1. Boop: Deal 2 damage randomly split among enemies.
@@ -675,7 +715,7 @@ effect: on_level_up damage who=enemy_hero amount=1
 id: magma_hog
 kind: creature
 land: ember
-level: 2
+level: 1
 cost: 4
 attack: 3
 health: 5
@@ -687,7 +727,7 @@ tribe: beast
 id: magmaw
 kind: creature
 land: ember
-level: 2
+level: 1
 cost: 4
 attack: 4
 health: 4
@@ -698,7 +738,7 @@ merges_into: magma_wraith
 effect: on_boop damage who=enemy_hero amount=2
 
 ## Blazehorn
-> Dash. On play: Deal 2 damage to the opposing creature.
+> Charge. On play: Deal 2 damage to the opposing creature.
 id: blazehorn
 kind: creature
 land: ember
@@ -706,7 +746,7 @@ level: 2
 cost: 5
 attack: 5
 health: 4
-keywords: dash
+keywords: charge
 tribe: beast
 effect: on_play damage who=opposing amount=2
 
@@ -728,7 +768,7 @@ follower: cinderpup
 id: cinder_fiend
 kind: creature
 land: ember
-level: 3
+level: 2
 cost: 7
 attack: 6
 health: 5
@@ -743,7 +783,7 @@ effect: on_play next_spell_twice who=own_hero amount=1
 id: inferno_drake
 kind: creature
 land: ember
-level: 3
+level: 2
 cost: 7
 attack: 6
 health: 6
@@ -757,7 +797,7 @@ effect: on_boop damage who=all_enemy_creatures amount=2
 id: vexa_grudgekeeper
 kind: creature
 land: ember
-level: 3
+level: 2
 cost: 7
 attack: 5
 health: 5
@@ -771,7 +811,7 @@ effect: on_play damage who=enemy_hero amount=1 scale=hero_hits
 id: pyrrhos_spellstorm
 kind: creature
 land: ember
-level: 3
+level: 2
 cost: 8
 attack: 6
 health: 6
@@ -785,7 +825,7 @@ effect: on_play split_damage who=own_hero scale=spells
 id: ignis_ember_storm
 kind: creature
 land: ember
-level: 3
+level: 2
 cost: 9
 attack: 6
 health: 6
@@ -800,7 +840,7 @@ effect: on_play split_damage who=own_hero amount=8 need_cond=spells_of_land_at_l
 id: molten_titan
 kind: creature
 land: ember
-level: 3
+level: 2
 cost: 10
 attack: 10
 health: 10
@@ -885,13 +925,13 @@ cost: 2
 effect: on_play split_damage who=own_hero amount=3
 
 ## Ember Cache
-> Deal 1 damage to the enemy hero. Shuffle two Ember Sparks into your deck.
+> Deal 1 damage to the enemy hero. Shuffle five Ember Sparks into your deck.
 id: ember_cache
 kind: spell
 land: ember
 cost: 2
 effect: on_play damage who=enemy_hero amount=1
-effect: on_play shuffle_into_deck who=own_hero amount=2 card_id=ember_spark
+effect: on_play shuffle_into_deck who=own_hero amount=5 card_id=ember_spark
 
 ## Finish Off
 > Destroy a damaged enemy creature.
@@ -918,12 +958,12 @@ cost: 2
 effect: on_play damage who=chosen_creature amount=1 scale=hero_hits
 
 ## Hex of Cinders
-> Shuffle two Smolders into your rival's deck. Deal 2 damage to the enemy hero.
+> Shuffle five Smolders into your rival's deck. Deal 2 damage to the enemy hero.
 id: hex_of_cinders
 kind: spell
 land: ember
 cost: 2
-effect: on_play shuffle_into_deck who=enemy_hero amount=2 card_id=smolder
+effect: on_play shuffle_into_deck who=enemy_hero amount=5 card_id=smolder
 effect: on_play damage who=enemy_hero amount=2
 
 ## Kindle
@@ -951,6 +991,14 @@ land: ember
 cost: 3
 effect: on_play damage who=all_enemy_creatures amount=2
 effect: on_play damage who=enemy_hero amount=2 need_cond=holding_land:1
+
+## Cinder Chorus
+> Deal 1 damage to a random enemy for each creature on the board.
+id: cinder_chorus
+kind: spell
+land: ember
+cost: 4
+effect: on_play damage who=random_enemy amount=1 repeat=all_creatures
 
 ## Ember Rain
 > Deal 2 damage to all enemy creatures.
@@ -1161,7 +1209,7 @@ effect: on_boop move who=chosen_own_empty_lane
 id: sugar_sprite
 kind: creature
 land: candy
-level: 2
+level: 1
 cost: 3
 attack: 3
 health: 3
@@ -1183,23 +1231,25 @@ keywords: sturdy
 tribe: blob
 
 ## Cotton Sheep
-> Bask.
+> Bask. On play: Choose one: Heal your hero 4; or give all your creatures +0/+1.
 id: cotton_sheep
 kind: creature
 land: candy
-level: 2
+level: 1
 cost: 4
 attack: 3
 health: 4
 keywords: bask
 tribe: beast
+effect: on_play heal who=own_hero amount=4 option=1
+effect: on_play buff who=all_own_creatures amount2=1 option=2
 
 ## Jellywobble
 > Last Breath: Draw 2 cards.
 id: jellywobble
 kind: creature
 land: candy
-level: 2
+level: 1
 cost: 4
 attack: 4
 health: 6
@@ -1212,7 +1262,7 @@ effect: on_destroyed draw who=own_hero amount=2
 id: sugar_hoarder
 kind: creature
 land: candy
-level: 2
+level: 1
 cost: 4
 attack: 2
 health: 2
@@ -1239,7 +1289,7 @@ effect: aura echo who=self
 id: bonbon_behemoth
 kind: creature
 land: candy
-level: 3
+level: 2
 cost: 6
 attack: 6
 health: 7
@@ -1249,7 +1299,7 @@ effect: on_play dream_up who=own_hero filter_land=candy
 effect: on_boop draw who=own_hero amount=2
 
 ## Taffy Wolf Matron
-> Battle-hardened. Comes with a 1/3 Gummy Cub follower.
+> Battle-hardened. First Strike. Comes with a 1/3 Gummy Cub follower.
 id: taffy_wolf_matron
 kind: creature
 land: candy
@@ -1257,7 +1307,7 @@ level: 2
 cost: 6
 attack: 5
 health: 6
-keywords: hardened
+keywords: hardened, first_strike
 tribe: beast
 follower: gummy_cub
 
@@ -1280,7 +1330,7 @@ effect: on_play summon who=own_hero amount=3 card_id=taffy_snail need_cond=start
 id: duchess_bonbonpaw
 kind: creature
 land: candy
-level: 3
+level: 2
 cost: 7
 attack: 4
 health: 4
@@ -1295,7 +1345,7 @@ effect: on_play buff who=self scale=hand
 id: cakequake_behemoth
 kind: creature
 land: candy
-level: 3
+level: 2
 cost: 9
 attack: 8
 health: 9
@@ -1370,12 +1420,12 @@ cost: 1
 effect: on_play damage who=chosen_undamaged_creature amount=2
 
 ## Sugar Stash
-> Shuffle two Sugar Drops into your deck.
+> Shuffle five Sugar Drops into your deck.
 id: sugar_stash
 kind: spell
 land: candy
 cost: 1
-effect: on_play shuffle_into_deck who=own_hero amount=2 card_id=sugar_drop
+effect: on_play shuffle_into_deck who=own_hero amount=5 card_id=sugar_drop
 
 ## Swap Trick
 > Swap two of your creatures between lanes. Combo: Draw a card.
@@ -1419,6 +1469,14 @@ land: candy
 cost: 2
 effect: on_play damage who=chosen_creature amount=2
 effect: on_play damage who=same_target amount=2 combo=yes
+
+## Mirror Bonbon
+> Add a copy of a creature to your hand.
+id: mirror_bonbon
+kind: spell
+land: candy
+cost: 2
+effect: on_play copy_to_hand who=chosen_creature
 
 ## Taffy Pull
 > Return an enemy creature to its owner's hand.
@@ -1576,7 +1634,7 @@ effect: on_boop freeze who=opposing
 effect: on_level_up freeze who=opposing
 
 ## Frostfang
-> After this damages a creature, freeze it. Merges with Snow Pup.
+> First Strike. After this damages a creature, freeze it. Merges with Snow Pup.
 id: frostfang
 kind: creature
 land: frost
@@ -1584,7 +1642,7 @@ level: 1
 cost: 3
 attack: 3
 health: 3
-keywords: 
+keywords: first_strike
 tribe: beast
 merge_with: snow_pup
 merges_into: snowfang_alpha
@@ -1595,7 +1653,7 @@ effect: after_damage freeze who=damaged_creature
 id: glacier_tortoise
 kind: creature
 land: frost
-level: 2
+level: 1
 cost: 3
 attack: 3
 health: 6
@@ -1604,7 +1662,7 @@ tribe: beast
 effect: on_play armour who=own_hero amount=3
 
 ## Ice Sage
-> Spell Power +1.
+> On play: Choose one: Freeze an enemy creature; or draw a card.
 id: ice_sage
 kind: creature
 land: frost
@@ -1612,12 +1670,13 @@ level: 1
 cost: 3
 attack: 2
 health: 4
-spell_power: 1
 keywords: 
 tribe: spirit
+effect: on_play freeze who=chosen_enemy_creature option=1
+effect: on_play draw who=own_hero amount=1 option=2
 
 ## Snow Wolf
-> Dash.
+> Charge.
 id: snow_wolf
 kind: creature
 land: frost
@@ -1625,7 +1684,7 @@ level: 1
 cost: 3
 attack: 3
 health: 2
-keywords: dash
+keywords: charge
 tribe: beast
 
 ## Snowdrift Sage
@@ -1647,7 +1706,7 @@ effect: on_play draw who=own_hero amount=1 need_cond=holding_land:3
 id: rimewing
 kind: creature
 land: frost
-level: 2
+level: 1
 cost: 4
 attack: 4
 health: 4
@@ -1674,7 +1733,7 @@ effect: on_play freeze who=opposing need_cond=holding_land:3
 id: blizzard_titan
 kind: creature
 land: frost
-level: 3
+level: 2
 cost: 7
 attack: 6
 health: 8
@@ -1687,7 +1746,7 @@ effect: on_boop freeze who=all_enemy_creatures
 id: glacial_archmage
 kind: creature
 land: frost
-level: 3
+level: 2
 cost: 7
 attack: 5
 health: 7
@@ -1715,7 +1774,7 @@ follower: snow_pup
 id: hailmother_ysra
 kind: creature
 land: frost
-level: 3
+level: 2
 cost: 8
 attack: 5
 health: 6
@@ -1729,7 +1788,7 @@ effect: start_of_turn split_damage who=own_hero scale=self_atk
 id: rimeback_stegosaur
 kind: creature
 land: frost
-level: 3
+level: 2
 cost: 9
 attack: 8
 health: 9
@@ -1742,7 +1801,7 @@ effect: on_play freeze who=all_enemy_creatures
 id: aurora_skywhale
 kind: creature
 land: frost
-level: 3
+level: 2
 cost: 10
 attack: 7
 health: 9
@@ -1870,14 +1929,23 @@ cost: 3
 effect: on_play freeze who=all_enemy_creatures
 effect: on_play damage who=all_enemy_creatures amount=2 need_cond=spells_of_land_at_least:3:3
 
+## Memory Frost
+> If your rival holds 5 or more cards: Remove the top 5 cards of your rival's deck. Draw a card.
+id: memory_frost
+kind: spell
+land: frost
+cost: 3
+effect: on_play mill who=enemy_hero amount=5 need_cond=enemy_hand_at_least:5
+effect: on_play draw who=own_hero amount=1
+
 ## Snowdrift Cache
-> Deal 1 damage to all enemy creatures. Shuffle two Frost Shards into your deck.
+> Deal 1 damage to all enemy creatures. Shuffle five Frost Shards into your deck.
 id: snowdrift_cache
 kind: spell
 land: frost
 cost: 3
 effect: on_play damage who=all_enemy_creatures amount=1
-effect: on_play shuffle_into_deck who=own_hero amount=2 card_id=frost_shard
+effect: on_play shuffle_into_deck who=own_hero amount=5 card_id=frost_shard
 
 ## Whiteout
 > Freeze all enemy creatures.
@@ -1912,6 +1980,15 @@ cost: 4
 field: yes
 effect: field_aura off_land_atk who=own_hero amount=-1 filter_land=frost
 effect: field_aura no_quirk who=own_hero filter_land=ember
+
+## Twin Tides
+> Choose one: Freeze all enemy creatures; or gain 6 armour.
+id: twin_tides
+kind: spell
+land: frost
+cost: 4
+effect: on_play freeze who=all_enemy_creatures option=1
+effect: on_play armour who=own_hero amount=6 option=2
 
 ## Permafrost
 > Deal 3 damage to all enemy creatures. Freeze all enemy creatures.
@@ -2040,15 +2117,15 @@ tribe: spirit
 effect: on_play steal_hand who=own_hero amount=1
 
 ## Dune Raptor
-> On play: Dream Up a Sunny Dunes card.
+> First Strike. On play: Dream Up a Sunny Dunes card.
 id: dune_raptor
 kind: creature
 land: dunes
-level: 2
+level: 1
 cost: 3
 attack: 3
 health: 3
-keywords: 
+keywords: first_strike
 tribe: beast
 effect: on_play dream_up who=own_hero filter_land=dunes
 
@@ -2070,7 +2147,7 @@ effect: on_play armour who=own_hero amount=2
 id: grand_fence
 kind: creature
 land: dunes
-level: 2
+level: 1
 cost: 4
 attack: 3
 health: 3
@@ -2084,7 +2161,7 @@ effect: on_play buff who=self scale=stolen
 id: oasis_alpaca
 kind: creature
 land: dunes
-level: 2
+level: 1
 cost: 4
 attack: 3
 health: 5
@@ -2097,7 +2174,7 @@ effect: end_of_turn heal who=own_hero amount=2
 id: sandwraith
 kind: creature
 land: dunes
-level: 2
+level: 1
 cost: 4
 attack: 4
 health: 4
@@ -2137,7 +2214,7 @@ follower: sand_fox
 id: lamp_djinn
 kind: creature
 land: dunes
-level: 3
+level: 2
 cost: 6
 attack: 6
 health: 7
@@ -2165,7 +2242,7 @@ effect: on_play steal_creature who=chosen_enemy_creature amount=4
 id: alpaking_thief_king
 kind: creature
 land: dunes
-level: 3
+level: 2
 cost: 7
 attack: 6
 health: 7
@@ -2179,7 +2256,7 @@ effect: on_play steal_hand who=own_hero amount=2 amount2=1
 id: dune_leviathan
 kind: creature
 land: dunes
-level: 3
+level: 2
 cost: 9
 attack: 8
 health: 9
@@ -2229,21 +2306,30 @@ cost: 1
 effect: on_play copy_rival who=own_hero amount=2
 
 ## Buried Treasure
-> Gain 2 armour. Shuffle two Sun Coins into your deck.
+> Gain 2 armour. Shuffle five Sun Coins into your deck.
 id: buried_treasure
 kind: spell
 land: dunes
 cost: 2
 effect: on_play armour who=own_hero amount=2
-effect: on_play shuffle_into_deck who=own_hero amount=2 card_id=sun_coin
+effect: on_play shuffle_into_deck who=own_hero amount=5 card_id=sun_coin
+
+## Fork in the Path
+> Choose one: Deal 3 damage to an enemy creature; or draw 2 cards.
+id: fork_in_the_path
+kind: spell
+land: dunes
+cost: 2
+effect: on_play damage who=chosen_enemy_creature amount=3 option=1
+effect: on_play draw who=own_hero amount=2 option=2
 
 ## Hex of the Dunes
-> Shuffle three Cursed Coins into your rival's deck.
+> Shuffle five Cursed Coins into your rival's deck.
 id: hex_of_the_dunes
 kind: spell
 land: dunes
 cost: 2
-effect: on_play shuffle_into_deck who=enemy_hero amount=3 card_id=cursed_coin
+effect: on_play shuffle_into_deck who=enemy_hero amount=5 card_id=cursed_coin
 
 ## Sun Shield
 > Give one of your creatures +2/+2 and give it Sturdy.
@@ -2270,6 +2356,15 @@ kind: spell
 land: dunes
 cost: 3
 effect: on_play steal_creature who=chosen_enemy_creature amount=2
+
+## Swallowing Sands
+> If you control 3 or more creatures: Remove the top 5 cards of your rival's deck. Gain 3 armour.
+id: swallowing_sands
+kind: spell
+land: dunes
+cost: 3
+effect: on_play mill who=enemy_hero amount=5 need_cond=own_creatures_at_least:3
+effect: on_play armour who=own_hero amount=3
 
 ## Grand Heist
 > Steal 2 random cards from your rival's hand.
@@ -2319,7 +2414,7 @@ effect: on_draw armour who=own_hero amount=2
 # Neutral
 
 ## Dusk Wasp
-> Dash. Last Breath: Deal 2 damage randomly split among enemies.
+> Charge. Last Breath: Deal 2 damage randomly split among enemies.
 id: dusk_wasp
 kind: creature
 land: neutral
@@ -2327,7 +2422,7 @@ level: 1
 cost: 2
 attack: 2
 health: 1
-keywords: dash
+keywords: charge
 tribe: flyer
 effect: on_destroyed split_damage who=own_hero amount=2
 
@@ -2345,7 +2440,7 @@ tribe: blob
 effect: on_play grow_magic who=own_hero amount=1
 
 ## Bloodbow Ranger
-> On play: Drain 2 from the opposing creature.
+> First Strike. On play: Drain 2 from the opposing creature.
 id: bloodbow_ranger
 kind: creature
 land: neutral
@@ -2353,7 +2448,7 @@ level: 1
 cost: 3
 attack: 2
 health: 3
-keywords: 
+keywords: first_strike
 tribe: spirit
 effect: on_play drain who=opposing amount=2
 
@@ -2495,12 +2590,12 @@ cost: 2
 effect: on_play dream_up who=own_hero gift=yes
 
 ## Bad Dream
-> Shuffle two Nightmares into your rival's deck. Draw a card.
+> Shuffle five Nightmares into your rival's deck. Draw a card.
 id: bad_dream
 kind: spell
 land: neutral
 cost: 3
-effect: on_play shuffle_into_deck who=enemy_hero amount=2 card_id=nightmare
+effect: on_play shuffle_into_deck who=enemy_hero amount=5 card_id=nightmare
 effect: on_play draw who=own_hero amount=1
 
 ## Moon Elixir

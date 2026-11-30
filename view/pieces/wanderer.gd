@@ -134,7 +134,7 @@ func _walk(delta: float) -> void:
 		else:
 			_start_pause(_rng.randf_range(PAUSE_MIN, PAUSE_MAX))
 		return
-	var speed: float = SPEEDS[clampi(view.card.level if view.card else 1, 0, 3)]
+	var speed: float = SPEEDS[CreatureView.size_tier(view.card) if view.card else 1]
 	var move: float = minf(speed * delta, dist)
 	here += to / dist * move
 	view.position.x = here.x

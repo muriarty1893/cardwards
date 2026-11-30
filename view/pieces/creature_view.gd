@@ -85,7 +85,7 @@ const HOME_PUFFS: Array[StringName] = [&"leaves", &"embers", &"sprinkles", &"sno
 static func create(c: CardData, model_override: String = "") -> CreatureView:
 	var v := CreatureView.new()
 	v.card = c
-	v.height = HEIGHTS[clampi(c.level, 0, 3)]
+	v.height = HEIGHTS[size_tier(c)]
 	var path: String = model_override if model_override != "" else VisualDB.model_path(c.id)
 	var pair: Array = VisualDB.merge_pair(c.id) if model_override == "" else []
 	if not pair.is_empty():
@@ -117,6 +117,18 @@ const RIDER := 0.55
 
 
 ## A merged form's second partner riding on the big one's back, with a soft aura ring in both partners' colours.
+## How big a creature stands (HEIGHTS index 1..3). Cards need at most 2 lanes now, so the size comes
+## from the cost too: the 7+ cost giants stay the biggest.
+static func size_tier(c: CardData) -> int:
+	if c == null:
+		return 1
+	if c.cost >= 9 or (c.level >= 2 and c.cost >= 7):
+		return 3
+	if c.level >= 2 or c.cost >= 5:
+		return 2
+	return 1
+
+
 func _add_rider(rider_id: StringName) -> void:
 	var path: String = VisualDB.model_path(rider_id)
 	if path == "" or not ResourceLoader.exists(path):

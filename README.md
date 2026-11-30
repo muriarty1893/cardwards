@@ -61,7 +61,8 @@ its own land, and the ground changes right in front of you. A creature standing 
 | ❄️ **Frostpeak** | Takes 1 less damage | Freezes and locks the board |
 | ☀️ **Sunny Dunes** | Your hero gains armour each turn | Tough and patient |
 
-Bigger creatures need more lanes of their land before you can play them, so claim ground early.
+Bigger creatures (cost 5 and up) need two lanes of their land before you can play them, so claim
+ground early. Your hand holds up to 10 cards.
 
 Spells react with the land they land on: fire on ice **melts** it, fire in the forest starts a
 **wildfire**, fire on candy leaves a creature stuck in **caramel**, and more.
@@ -85,13 +86,16 @@ spells.
 
 Creatures also carry keywords such as **Guard** (enemies must attack it first), **Bubble** (blocks
 the next hit), **Venom**, **Leech**, **Flurry** (attacks twice), **Hidden**, **Second Wind**,
-**Sturdy**, **Bask** and **Battle-hardened** (+1/+1 for every attack it survives). Hover over any
+**Sturdy**, **Bask**, **Battle-hardened** (+1/+1 for every attack it survives), **Charge** (can
+attack anything, even the hero, the turn it is played) and **First Strike** (hits first when it
+attacks: if that kills the defender, it takes no damage back). Hover over any
 card or creature to read exactly what it does.
 
 ![A card enlarged on hover](docs/screenshots/card-zoom.jpg)
 
 Some cards let you **Dream Up** a card: three choices rise up in front of you and you pick one to
-keep.
+keep. **Choose one** cards show their two options as two cards when you play them, and you pick
+which one happens.
 
 ### Legends and grudges
 
@@ -115,7 +119,10 @@ The newest cards bring some mischief:
 - **Dark Gift:** pick one of three creatures, each offered with a different bonus.
 - **Last Breath** effects happen when a creature dies, and **Echo** makes your on-play effects
   happen twice.
-- **Caches** shuffle cards into your own deck that cast themselves as soon as you draw them.
+- **Caches** shuffle five cards into your own deck that cast themselves as soon as you draw them.
+- **Mill** cards throw the top cards of the rival's deck away, **mirror** cards copy a creature
+  into your hand or onto your side of the board, and some spells happen **once for every creature**
+  on the board.
 
 ![Choosing which way to turn the Dark Moon](docs/screenshots/dark-moon.jpg)
 
@@ -158,6 +165,11 @@ effect: on_play drain who=opposing amount=1
 - Rename a card by editing its heading. Leave `id:` alone: art, models and decks find cards by it.
 - The top of the file lists every field, keyword and tribe, plus the effect words in use. Copying
   an `effect:` line from a similar card is the easiest way to get a new ability right.
+- Building blocks for new abilities (each explained at the top of the file, with a card using it):
+  `option=1` / `option=2` for **Choose one**, `repeat=all_creatures` to do something **for each
+  creature** on the board, `mill` to remove cards from a deck, `copy_to_hand` and `clone` for
+  copies, and `need_cond=...` for **"if ..."** conditions, e.g.
+  `effect: on_play mill who=enemy_hero amount=5 need_cond=enemy_hand_at_least:5`.
 - The `>` line is the rules text the game shows. To refresh it after editing effects (this also
   checks the file for mistakes), run from the project folder:
 

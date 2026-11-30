@@ -6,7 +6,7 @@ extends RefCounted
 
 const ALL: Array[StringName] = [&"hero_hits", &"enemy_hero_hits", &"armour", &"deaths", &"own_deaths",
 	&"spells", &"hand", &"own_creatures", &"enemy_creatures", &"missing_hp", &"stolen", &"max_magic",
-	&"self_atk", &"self_hp", &"cards_played"]
+	&"self_atk", &"self_hp", &"cards_played", &"all_creatures", &"enemy_deck", &"own_deck", &"enemy_hand"]
 
 
 static func value(s: GameState, p: int, lane: int, scale: StringName) -> int:
@@ -43,6 +43,14 @@ static func value(s: GameState, p: int, lane: int, scale: StringName) -> int:
 			return Rules.effective_max_hp(s, p, lane) - ps.at(lane).damage if lane >= 0 and ps.at(lane) else 0
 		&"cards_played":
 			return ps.cards_played
+		&"all_creatures":
+			return _count(ps, lane) + _count(foe, -1)
+		&"enemy_deck":
+			return foe.deck.size()
+		&"own_deck":
+			return ps.deck.size()
+		&"enemy_hand":
+			return foe.hand.size()
 	push_warning("Scaling: unknown '%s'" % scale)
 	return 0
 
@@ -75,6 +83,10 @@ static func each_text(scale: StringName) -> String:
 		&"self_atk": return "for each ATK this has"
 		&"self_hp": return "for each HP this has"
 		&"cards_played": return "for each other card you played this turn"
+		&"all_creatures": return "for each other creature on the board"
+		&"enemy_deck": return "for each card in your rival's deck"
+		&"own_deck": return "for each card in your deck"
+		&"enemy_hand": return "for each card in your rival's hand"
 	return "for each " + String(scale)
 
 
@@ -95,6 +107,10 @@ static func total_text(scale: StringName) -> String:
 		&"self_atk": return "this creature's ATK"
 		&"self_hp": return "this creature's HP"
 		&"cards_played": return "the number of other cards you played this turn"
+		&"all_creatures": return "the number of other creatures on the board"
+		&"enemy_deck": return "the number of cards in your rival's deck"
+		&"own_deck": return "the number of cards in your deck"
+		&"enemy_hand": return "the number of cards in your rival's hand"
 	return String(scale)
 
 

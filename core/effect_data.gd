@@ -32,3 +32,8 @@ extends Resource
 ## e.g. &"hero_hits" (times your hero took damage this game) or &"armour". Empty: no scaling.
 @export var scale: StringName = &""
 @export var scale_per: int = 1
+## Choose One: 0 = always runs; 1 or 2 = runs only when the player picked that option on play.
+@export var option: int = 0
+## For each: the step runs once per point of this count (Scaling.value), e.g. &"all_creatures"
+## ("for each other creature on the board"). Empty: runs once.
+@export var repeat: StringName = &""

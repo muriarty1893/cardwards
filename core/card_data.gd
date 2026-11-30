@@ -63,6 +63,25 @@ func effects_for(when_: StringName) -> Array[EffectData]:
 	return out
 
 
+## The steps for `when_` that run when the player picked option `choice` (0 or 1) of a Choose One
+## card. Steps with no option always run; choice < 0 on a Choose One card means the first option.
+func effects_for_choice(when_: StringName, choice: int) -> Array[EffectData]:
+	var pick: int = (choice if choice >= 0 else 0) + 1
+	var out: Array[EffectData] = []
+	for e: EffectData in effects:
+		if e.when == when_ and (e.option == 0 or e.option == pick):
+			out.append(e)
+	return out
+
+
+## True if this card makes its player pick one of two options when `when_` happens (Choose One).
+func has_choice(when_: StringName = &"on_play") -> bool:
+	for e: EffectData in effects:
+		if e.when == when_ and e.option > 0:
+			return true
+	return false
+
+
 func has_effect(when_: StringName) -> bool:
 	for e: EffectData in effects:
 		if e.when == when_:

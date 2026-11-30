@@ -116,15 +116,15 @@ func test_star_shard_to_second_player() -> bool:
 	return true
 
 
-func test_hand_limit_8() -> bool:
-	assert_eq(GameState.HAND_LIMIT, 8, "limit 8")
+func test_hand_limit_10() -> bool:
+	assert_eq(GameState.HAND_LIMIT, 10, "limit 10")
 	var s: GameState = Fx.blank()
-	for i: int in 8:
+	for i: int in 10:
 		Fx.give(s, 0, &"mossback")
 	Fx.fill_deck(s, 0, &"iceling", 1)
 	var ev: Array[GameEvent] = []
 	Rules.draw(s, 0, ev)
-	assert_eq(s.players[0].hand.size(), 8, "still 8")
+	assert_eq(s.players[0].hand.size(), 10, "still 10")
 	assert_eq(ev[0].type, &"card_burned", "burned")
 	assert_eq(s.players[0].discard.size(), 1, "burned to discard")
 	return true

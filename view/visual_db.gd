@@ -254,6 +254,9 @@ const ENTRIES: Dictionary = {
 	&"pyrrhos_spellstorm": {"model": "forged/pyrrhos_spellstorm.glb", "tint": &"none"},
 	&"grudge_bolt": {}, &"last_stand": {}, &"shield_bash": {},
 	&"snowball": {}, &"mourning_toll": {},
+	# Choose One, For each, mill and copy spells (2026-11-30)
+	&"fork_in_the_path": {}, &"twin_tides": {}, &"cinder_chorus": {}, &"mycelium_feast": {},
+	&"memory_frost": {}, &"swallowing_sands": {}, &"mirror_bonbon": {}, &"spore_mirror": {},
 }
 
 
@@ -357,6 +360,14 @@ const SPELL_ICONS: Dictionary = {
 	&"shield_bash": "res://assets/icons/round-shield.svg",
 	&"snowball": "res://assets/icons/frozen-orb.svg",
 	&"mourning_toll": "res://assets/icons/grave-flowers.svg",
+	&"fork_in_the_path": "res://assets/icons/back-forth.svg",
+	&"twin_tides": "res://assets/icons/ice-shield.svg",
+	&"cinder_chorus": "res://assets/icons/musical-notes.svg",
+	&"mycelium_feast": "res://assets/icons/mushrooms-cluster.svg",
+	&"memory_frost": "res://assets/icons/snowing.svg",
+	&"swallowing_sands": "res://assets/icons/death-zone.svg",
+	&"mirror_bonbon": "res://assets/icons/mirror-mirror.svg",
+	&"spore_mirror": "res://assets/icons/spotted-mushroom.svg",
 }
 ## Spell card pictures rendered from a Quaternius "3D Card Kit - Fantasy" scene (CC0,
 ## res://assets/cardkit/<scene>.gltf), one scene per spell. These win over SPELL_ICONS, which
@@ -428,6 +439,8 @@ const EFFECTS: Dictionary = {
 	&"mawra_grave_glutton": &"heal", &"the_rot_king": &"damage", &"vexa_grudgekeeper": &"damage", &"bastion_last_wall": &"armour",
 	&"sugar_hoarder": &"draw", &"duchess_bonbonpaw": &"draw", &"grand_fence": &"draw", &"hailmother_ysra": &"freeze",
 	&"pyrrhos_spellstorm": &"damage",
+	&"fork_in_the_path": &"damage", &"twin_tides": &"freeze", &"cinder_chorus": &"ember_rain", &"mycelium_feast": &"heal",
+	&"memory_frost": &"cold_snap", &"swallowing_sands": &"armour", &"mirror_bonbon": &"draw", &"spore_mirror": &"regrowth",
 }
 
 
@@ -580,6 +593,8 @@ const KEYWORD_ICONS: Dictionary = {
 	&"sturdy": "res://assets/icons/stone-block.svg",
 	&"bask": "res://assets/icons/sunbeams.svg",
 	&"hardened": "res://assets/icons/punch.svg",
+	&"charge": "res://assets/icons/power-lightning.svg",
+	&"first_strike": "res://assets/icons/stiletto.svg",
 	&"spell_power": "res://assets/icons/spark-spirit.svg",
 	&"last_breath": "res://assets/icons/haunting.svg",
 }
@@ -589,6 +604,7 @@ const KEYWORD_COLORS: Dictionary = {
 	&"guard": Color("#c9a24a"), &"bubble": Color("#4ab8e8"), &"dash": Color("#e8803a"), &"venom": Color("#5ab83a"),
 	&"leech": Color("#c8304a"), &"flurry": Color("#8a6ae0"), &"hidden": Color("#5a5a7a"), &"second_wind": Color("#e8c84a"),
 	&"sturdy": Color("#9a8a72"), &"bask": Color("#ffb03a"), &"hardened": Color("#c8463a"),
+	&"charge": Color("#f0c020"), &"first_strike": Color("#d8d8e8"),
 	&"spell_power": Color("#b04ae8"),
 }
 ## Symbols drawn as icons (the web build has no font with ♥ / ⚔ / ✦).

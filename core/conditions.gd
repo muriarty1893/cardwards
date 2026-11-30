@@ -33,6 +33,22 @@ static func ok(s: GameState, p: int, cond: StringName) -> bool:
 			return GameHistory.deaths_all(s) >= int(bits[1])
 		"spells_of_land_at_least":
 			return GameHistory.spells_of_land(s, p, int(bits[1])) >= int(bits[2])
+		"own_creatures_at_least":
+			return Scaling.value(s, p, -1, &"own_creatures") >= int(bits[1])
+		"enemy_creatures_at_least":
+			return Scaling.value(s, p, -1, &"enemy_creatures") >= int(bits[1])
+		"enemy_deck_at_most":
+			return s.players[s.opponent(p)].deck.size() <= int(bits[1])
+		"enemy_hand_at_least":
+			return s.players[s.opponent(p)].hand.size() >= int(bits[1])
+		"hand_at_most":
+			return ps.hand.size() <= int(bits[1])
+		"hero_hp_at_most":
+			return ps.hero_hp <= int(bits[1])
+		"enemy_hero_hp_at_most":
+			return s.players[s.opponent(p)].hero_hp <= int(bits[1])
+		"cards_played_at_least":
+			return ps.cards_played >= int(bits[1])
 	push_warning("Conditions: unknown '%s'" % cond)
 	return false
 
@@ -59,4 +75,20 @@ static func text(cond: StringName) -> String:
 			return "If %s or more creatures died this game" % bits[1]
 		"spells_of_land_at_least":
 			return "If you've cast %s+ %s spells this game" % [bits[2], CardData.LAND_NAMES[int(bits[1])]]
+		"own_creatures_at_least":
+			return "If you control %s or more creatures" % bits[1]
+		"enemy_creatures_at_least":
+			return "If your rival controls %s or more creatures" % bits[1]
+		"enemy_deck_at_most":
+			return "If your rival's deck has %s or fewer cards" % bits[1]
+		"enemy_hand_at_least":
+			return "If your rival holds %s or more cards" % bits[1]
+		"hand_at_most":
+			return "If you hold %s or fewer other cards" % bits[1]
+		"hero_hp_at_most":
+			return "If your hero has %s or less HP" % bits[1]
+		"enemy_hero_hp_at_most":
+			return "If the enemy hero has %s or less HP" % bits[1]
+		"cards_played_at_least":
+			return "If you played %s or more other cards this turn" % bits[1]
 	return "If " + String(cond)

@@ -26,11 +26,13 @@ static func _make(t: Type, p: int) -> Action:
 	return a
 
 
-static func play(p: int, hand_index: int, lane: int, targets: Array[Dictionary] = []) -> Action:
+## `choice`: the picked option (0 or 1) of a Choose One card, else -1.
+static func play(p: int, hand_index: int, lane: int, targets: Array[Dictionary] = [], choice: int = -1) -> Action:
 	var a := _make(Type.PLAY_CARD, p)
 	a.hand_index = hand_index
 	a.lane = lane
 	a.targets = targets.duplicate()
+	a.choice = choice
 	return a
 
 

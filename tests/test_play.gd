@@ -31,11 +31,11 @@ func test_not_enough_magic() -> bool:
 func test_level_requirement() -> bool:
 	var s: GameState = Fx.blank([E, M, K, F])
 	s.players[0].magic = 9
-	var i: int = Fx.give(s, 0, &"magmaw")
+	var i: int = Fx.give(s, 0, &"blazehorn")
 	assert_eq(Rules.validate(s, Action.play(0, i, 0)), "Needs 2 Ember Flats lanes", "needs 2 ember")
 	var s2: GameState = Fx.blank([E, E, K, F])
 	s2.players[0].magic = 9
-	var j: int = Fx.give(s2, 0, &"magmaw")
+	var j: int = Fx.give(s2, 0, &"blazehorn")
 	assert_eq(Rules.validate(s2, Action.play(0, j, 3)), "", "ok on a frost land with 2 ember lands")
 	return true
 

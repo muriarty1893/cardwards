@@ -45,6 +45,8 @@ var _batch: Array[GameEvent] = []
 ## The last batch played (named in resync warnings, to find what left the views behind).
 var last_batch: Array[GameEvent] = []
 var _at: int = 0
+## Human draws in this batch already shown in the hand by _show_hand_now (their events only sound).
+var _early_draws: int = 0
 
 
 func _wait(seconds: float) -> void:
@@ -58,6 +60,7 @@ func play(events: Array[GameEvent]) -> void:
 	if m.action_log:
 		m.action_log.add_action(events, m.state)
 	_batch = events
+	_show_hand_now(events)
 	for i: int in events.size():
 		_at = i
 		await _play_one(events[i])
@@ -70,6 +73,20 @@ func play(events: Array[GameEvent]) -> void:
 	m.refresh_ui()
 	m.verify_views()
 	finished.emit()
+
+
+## The hand doesn't wait for the animations: the played card leaves it and the cards this batch
+## draws fly in from the deck right away (FxDirector then skips their own fly-in).
+func _show_hand_now(events: Array[GameEvent]) -> void:
+	if m.hand == null or m.hud == null:
+		return
+	var drawn: int = 0
+	for e: GameEvent in events:
+		if e.type == &"card_drawn" and int(e.data.get("player", -1)) == MatchController.HUMAN:
+			m.hand.expect_draw(m.hud.deck_screen_pos())
+			drawn += 1
+	_early_draws = drawn
+	m.refresh_hand()
 
 
 func _play_one(e: GameEvent) -> void:
@@ -197,7 +214,21 @@ func _play_one(e: GameEvent) -> void:
 		&"card_added":
 			await LegendsFx.card_added(self, d)
 		&"shuffled_in":
-			await DarkMoonFx.word(self, d["player"], "+%d IN DECK" % int(d["count"]), DarkMoonFx.CURSE_PURPLE.lightened(0.45))
+			await DeckFx.shuffled_in(self, d)
+		&"milled":
+			await DeckFx.milled(self, d)
+		&"cloned":
+			await DeckFx.cloned(self, d)
+		&"for_each":
+			var at: Vector3 = FxDirector.spot(m, d["player"], d["lane"]) if int(d["lane"]) >= 0 else FxDirector._hero_pos(m, d["player"])
+			DamageNumber.stamp(m, at + Vector3(0, 1.3, 0.2), "x%d" % int(d["times"]))
+			await _wait(0.2)
+		&"first_strike":
+			var fv: CreatureView = _view(d["player"], d["lane"])
+			if fv:
+				DamageNumber.stamp(m, fv.global_position + Vector3(0, fv.height + 0.6, 0.2), "FIRST STRIKE!")
+				Burst.spawn(m, &"sparks", fv.global_position + Vector3(0, fv.height * 0.6, 0), VisualDB.KEYWORD_COLORS[&"first_strike"], 1.2)
+			await _wait(0.25)
 		&"hand_buffed":
 			await LegendsFx.hand_buffed(self, d)
 		&"hand_card_grew":
@@ -604,23 +635,46 @@ func _cast_card(c: CardData, human: bool) -> void:
 		face.visible = false
 	m.hud.add_child(w)
 	var from: Vector2 = m.hand.last_drop_pos if human and m.hand.last_drop_pos != Vector2.ZERO else (Vector2(vp.x * 0.5, vp.y - 60.0) if human else m.rival_hand_screen())
+	var start_scale: float = 0.6
+	var start_rot: float = 0.0
+	# Your spell takes over from the 3D card you let go: same spot, same size on screen.
+	var dc: DragCard3D = m.hand.drag_card if human else null
+	if dc and dc.claim():
+		var cam: Camera3D = m.rig.camera
+		var at: Vector3 = dc.global_position
+		from = cam.unproject_position(at)
+		var right: Vector3 = cam.global_basis.x * (DragCard3D.WIDTH * 0.5)
+		var px: float = cam.unproject_position(at + right).distance_to(cam.unproject_position(at - right))
+		start_scale = clampf(px / CardWidget.SIZE.x, 0.3, 1.2)
+		start_rot = -dc.roll * 0.6
+		dc.hide_card()
 	var centre := Vector2(vp.x * 0.5, vp.y * 0.42)
 	w.position = from - CardWidget.SIZE / 2.0
-	w.scale = Vector2.ONE * 0.6
+	w.scale = Vector2.ONE * start_scale
+	w.rotation = start_rot
 	var tw := w.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(w, "position", centre - CardWidget.SIZE / 2.0, 0.24 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(w, "scale", Vector2.ONE * 1.3, 0.24 / speed)
+	# Rises to the middle on a gentle curve, growing and straightening.
+	var lift: Vector2 = from.lerp(centre, 0.5) + Vector2(0, -40)
+	tw.tween_method(func(k: float) -> void:
+		if is_instance_valid(w):
+			var a: Vector2 = from.lerp(lift, k)
+			var b: Vector2 = lift.lerp(centre, k)
+			w.position = a.lerp(b, k) - CardWidget.SIZE / 2.0, 0.0, 1.0, 0.3 / speed).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(w, "scale", Vector2.ONE * 1.3, 0.3 / speed).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(w, "rotation", 0.0, 0.3 / speed).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if back:
 		tw.chain().tween_property(w, "scale:x", 0.0, 0.08 / speed)
 		tw.chain().tween_callback(func() -> void:
 			back.visible = false
 			face.visible = true)
 		tw.chain().tween_property(w, "scale:x", 1.3, 0.09 / speed)
-	tw.chain().tween_property(glow, "modulate:a", 1.0, 0.12 / speed)
-	tw.chain().tween_interval(0.18 / speed)
-	tw.chain().tween_property(w, "scale", Vector2.ONE * 1.75, 0.14 / speed).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(w, "modulate", Color(2.0, 2.0, 2.0, 0.0), 0.14 / speed)
+	# A glow swells around it and it breathes once before it bursts into the spell.
+	tw.chain().tween_property(glow, "modulate:a", 1.0, 0.14 / speed)
+	tw.parallel().tween_property(w, "scale", Vector2.ONE * 1.38, 0.14 / speed).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_property(w, "scale", Vector2.ONE * 1.32, 0.1 / speed).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_property(w, "scale", Vector2.ONE * 1.8, 0.16 / speed).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(w, "modulate", Color(2.2, 2.2, 2.2, 0.0), 0.16 / speed).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(w.queue_free)
 	await tw.finished
 
@@ -914,22 +968,41 @@ func _play_creature(d: Dictionary) -> void:
 	var lane_screen: Vector2 = m.rig.camera.unproject_position(m.board.anchor(p, d["lane"]))
 	var human: bool = p == MatchController.HUMAN
 	Audio.sfx(&"card_play")
-	var from: Vector2 = m.hand.last_drop_pos if human and m.hand.last_drop_pos != Vector2.ZERO else (m.hud.hero_screen_pos(true) if human else m.rival_hand_screen())
-	FlyingCard.fly(m.hud, c, from, lane_screen, human, 0.22 / speed, m.card_backs[p])
-	await _wait(0.22)
 	var drop := Vector3.INF
 	if human and m.hand.last_drop_pos != Vector2.ZERO:
 		drop = m.board.ground_at_screen(m.rig.camera, m.hand.last_drop_pos)
+	var dc: DragCard3D = m.hand.drag_card if human else null
+	var landing: bool = dc != null and dc.claim()
+	var spot: Vector3 = drop if drop.is_finite() else m.board.anchor(p, d["lane"])
+	if landing:
+		# The card you let go glides down onto the lane, lies flat and flashes into the creature.
+		await dc.land_on(spot, 0.2 / speed)
+	else:
+		var from: Vector2 = m.hand.last_drop_pos if human and m.hand.last_drop_pos != Vector2.ZERO else (m.hud.hero_screen_pos(true) if human else m.rival_hand_screen())
+		FlyingCard.fly(m.hud, c, from, lane_screen, human, 0.24 / speed, m.card_backs[p])
+		await _wait(0.24)
 	var v: CreatureView = m.place_creature(p, d["lane"], c, drop)
 	var target: Vector3 = v.position
-	# The card bursts into a puff of its land's colour; the creature drops out of it.
-	Burst.spawn(m, &"smoke", target + Vector3(0, 2.6, 0), Palette.LAND_CARD[c.land], 1.3)
-	Burst.spawn(m, &"stars", target + Vector3(0, 2.6, 0), Palette.LAND_CARD[c.land].lightened(0.3), 1.0)
-	v.position = target + Vector3(0, 3, 0)
+	var col: Color = Palette.LAND_CARD[c.land]
+	# A flash and a ring of the land's colour where the card landed; the creature pops up out of it,
+	# growing from small with a little hop, and lands with a squash.
+	ShockRing.spawn(m, target + Vector3(0, -0.4, 0), col.lightened(0.35), 1.1, 0.35 / speed)
+	Burst.spawn(m, &"stars", target + Vector3(0, 0.2, 0), col.lightened(0.3), 1.2)
+	Burst.spawn(m, &"smoke", target + Vector3(0, 0.1, 0), Color(col, 0.7), 0.9)
 	v.busy = true
-	var tw := v.create_tween()
-	tw.tween_property(v, "position", target, 0.4 / speed).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	var grown: Vector3 = v.scale
+	v.scale = grown * 0.25
+	v.position = target + Vector3(0, 0.15, 0)
+	var tw := v.create_tween().set_parallel(true)
+	tw.tween_property(v, "scale", grown, 0.3 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(k: float) -> void:
+		if is_instance_valid(v):
+			v.position = target + Vector3(0, 0.15 * (1.0 - k) + sin(k * PI) * 0.9, 0), 0.0, 1.0, 0.36 / speed).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
+	if not is_instance_valid(v):
+		return
+	v.position = target
+	v.scale = grown
 	v.busy = false
 	v.spring(0.3)
 	v.hop_happy()
@@ -1013,14 +1086,16 @@ func _attack(d: Dictionary) -> void:
 	var home: Vector3 = v.position
 	var face0: float = v.rotation.y
 	var hero: bool = tl < 0
-	# contact: where the blow lands; run_to: where the charge ends and the lunge begins.
+	var hit: int = int(d.get("hit", Action.Hit.NORMAL))
+	var col: Color = Palette.LAND_CARD[v.card.land] if v.card else Color.WHITE
+	# contact: where the blow lands.
 	var contact: Vector3
 	var tv_face: float = tv.rotation.y if tv else 0.0
 	if tv:
 		tv.busy = true
 		var to: Vector3 = tv.position
 		var gap := Vector3(to.x - home.x, 0.0, to.z - home.z)
-		contact = to - gap.normalized() * minf(0.42, gap.length() * 0.5)
+		contact = to - gap.normalized() * minf(0.46, gap.length() * 0.5)
 		contact.y = home.y
 	else:
 		contact = m.board.hero_point(foe, lane)
@@ -1029,12 +1104,11 @@ func _attack(d: Dictionary) -> void:
 	var dir := Vector3(contact.x - home.x, 0.0, contact.z - home.z)
 	var dist: float = dir.length()
 	dir = dir.normalized() if dist > 0.01 else Vector3(0, 0, -1)
-	var lunge: float = minf(0.45, dist * 0.4)
-	var run_to: Vector3 = contact - dir * lunge
 	var flier: bool = v.card != null and v.card.tribe == &"flyer"
 	v.busy = true
-	var run_t: float = clampf(dist / 5.5, 0.16, 0.38) / speed
-	m.rig.close_up(v.global_position, contact, (0.12 + run_t * speed + 0.5 + 0.6 + (0.35 if hero else 0.0)) / speed)
+	var leap_t: float = clampf(dist / 8.0, 0.2, 0.36) / speed
+	var arc: float = clampf(dist * 0.22, 0.45, 1.3) * (1.35 if flier else 1.0)
+	m.rig.close_up(v.global_position, contact, (0.2 + leap_t * speed + 0.55 + 0.6 + (0.35 if hero else 0.0)) / speed)
 	# A big attacker makes the small creatures on that side duck.
 	if v.card and (v.card.attack >= 5 or v.height >= 0.9):
 		for o: Variant in m.creature_views[foe]:
@@ -1048,53 +1122,73 @@ func _attack(d: Dictionary) -> void:
 		if tv.body:
 			var tb: Vector3 = tv.rest_scale()
 			var brace := tv.create_tween()
-			brace.tween_property(tv.body, "scale", tb * Vector3(1.08, 0.9, 1.08), 0.15 / speed)
-			brace.tween_property(tv.body, "scale", tb, 0.3 / speed).set_delay(0.3 / speed)
-	# 1. Turn toward the target with a short crouch, a glint in the eye.
+			brace.tween_property(tv.body, "scale", tb * Vector3(1.1, 0.86, 1.1), 0.16 / speed)
+			brace.tween_property(tv.body, "scale", tb, 0.3 / speed).set_delay(0.35 / speed)
+	# 1. Wind-up: turn to the target, sink low and rear back, a glint and a puff at its feet.
 	var aim: float = atan2(dir.x, dir.z)
 	var base: Vector3 = v.rest_scale()
+	var lean0: float = v.body.rotation.x if v.body else 0.0
 	var turn := v.create_tween().set_parallel(true)
-	turn.tween_property(v, "rotation:y", face0 + wrapf(aim - face0, -PI, PI), 0.12 / speed).set_trans(Tween.TRANS_SINE)
-	turn.tween_property(v.body, "scale", base * Vector3(1.06, 0.9, 1.06), 0.12 / speed)
-	Burst.spawn(m, &"stars", v.global_position + Vector3(0, v.height + 0.2, 0), Palette.GOLD, 0.45)
+	turn.tween_property(v, "rotation:y", face0 + wrapf(aim - face0, -PI, PI), 0.1 / speed).set_trans(Tween.TRANS_SINE)
+	if v.body:
+		turn.tween_property(v.body, "scale", base * Vector3(1.18, 0.74, 1.18), 0.17 / speed).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		turn.tween_property(v.body, "rotation:x", lean0 - 0.32, 0.17 / speed).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	turn.tween_property(v, "position", home - dir * 0.14, 0.17 / speed).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	Burst.spawn(m, &"stars", v.global_position + Vector3(0, v.height + 0.2, 0), Palette.GOLD, 0.5)
+	Burst.spawn(m, &"dust_ring", v.global_position + Vector3(0, 0.05, 0), Color(1, 1, 1, 0.6), 0.45)
+	Audio.sfx(&"card_flip", 0.05)
 	await turn.finished
 	if not is_instance_valid(v):
 		return
-	v.body.scale = base
-	# 2. The charge: a fast run along the ground, accelerating, dust kicked up behind.
-	if dist - lunge > 0.05:
-		v.play_charge(true, 1.9 * speed)
-		var puffs: Array[float] = [0.3, 0.65]
-		var run := v.create_tween()
-		run.tween_method(func(k: float) -> void:
-			v.position = home.lerp(run_to, k)
-			if flier:
-				v.position.y = home.y - sin(k * PI) * 0.12
-			elif not puffs.is_empty() and k >= puffs[0]:
-				puffs.pop_front()
-				Burst.spawn(m, &"dust_ring", v.global_position + Vector3(0, 0.05, 0), Color(1, 1, 1, 0.55), 0.35),
-			0.0, 1.0, run_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		await run.finished
+	# 2. The leap: it springs off stretched tall, flies an arc at the target leaving a trail of its land's
+	# colour, and the attack clip is timed so the blow lands on arrival.
+	var start: Vector3 = v.position
+	var strike: float = v.play_attack(1.35 * speed) if dist > 0.05 else 0.0
+	# When the clip would strike too early, run in the air first and start the clip later.
+	var clip_at: float = maxf(leap_t - strike, 0.0) if strike > 0.0 else 0.0
+	Burst.spawn(m, &"dust_ring", start + Vector3(0, 0.05, 0), Color(1, 1, 1, 0.75), 0.6)
+	var trail: Array[float] = [0.2, 0.4, 0.6, 0.8]
+	var fly := v.create_tween().set_parallel(true)
+	fly.tween_method(func(k: float) -> void:
 		if not is_instance_valid(v):
 			return
-	v.play_charge(false)
-	# 3. The strike: the attack clip winds up as it closes the last stretch, and the blow lands on
-	# arrival (the impact itself plays with the damage event that follows).
-	var rate: float = 1.25 * speed
-	var strike: float = v.play_attack(rate)
-	if strike <= 0.0:
-		strike = 0.22 / speed
+		var flat: Vector3 = start.lerp(contact, k)
+		v.position = flat + Vector3(0, sin(k * PI) * arc * (1.0 - k * 0.35), 0)
+		if not trail.is_empty() and k >= trail[0]:
+			trail.pop_front()
+			Burst.spawn(m, &"sparks", v.global_position + Vector3(0, v.height * 0.5, 0), col.lightened(0.35), 0.55)
+			Burst.spawn(m, &"dust_ring", v.global_position + Vector3(0, v.height * 0.3, 0), Color(1, 1, 1, 0.35), 0.22),
+		0.0, 1.0, leap_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if v.body:
+		var stretch := v.create_tween()
+		stretch.tween_property(v.body, "scale", base * Vector3(0.82, 1.28, 0.82), leap_t * 0.35)
+		stretch.tween_property(v.body, "scale", base * Vector3(0.92, 1.1, 0.92), leap_t * 0.65)
+		fly.tween_property(v.body, "rotation:x", lean0 + 0.38, leap_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if Rules.has_keyword(m.state, p, lane, &"flurry"):
 		_flurry_swoosh(v, contact)
-	var close := v.create_tween()
-	close.tween_interval(strike * 0.55)
-	close.tween_method(func(k: float) -> void:
-		v.position = run_to.lerp(contact, k), 0.0, 1.0, strike * 0.45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	await close.finished
+	if clip_at > 0.0:
+		v.play_charge(true, 2.2 * speed)
+		get_tree().create_timer(clip_at).timeout.connect(func() -> void:
+			if is_instance_valid(v):
+				v.play_attack(1.35 * speed))
+	await fly.finished
 	if not is_instance_valid(v):
 		return
-	Burst.spawn(m, &"dust_ring", v.global_position + Vector3(0, 0.05, 0), Color(1, 1, 1, 0.7), 0.6)
-	var turn_back: Vector3 = contact
+	# 3. Impact: a hard squash, a ring and a spray of sparks at the point of contact, the camera jolts.
+	var hit_at: Vector3 = v.global_position + dir * 0.3 + Vector3(0, v.height * 0.55, 0)
+	var crit: bool = hit == Action.Hit.CRIT
+	Burst.spawn(m, &"sparks", hit_at, Color.WHITE, 1.3 if crit else 1.0)
+	Burst.spawn(m, &"stars", hit_at, col.lightened(0.4), 1.1 if crit else 0.8)
+	ShockRing.spawn(m, v.global_position + dir * 0.3 + Vector3(0, 0.05, 0), col.lightened(0.3), 1.1 if crit else 0.75, 0.3 / speed)
+	Burst.spawn(m, &"dust_ring", v.global_position + Vector3(0, 0.05, 0), Color(1, 1, 1, 0.8), 0.8)
+	m.rig.kick(0.2 if crit else 0.12)
+	if v.body:
+		var smack := v.create_tween().set_parallel(true)
+		smack.tween_property(v.body, "scale", base * Vector3(1.3, 0.72, 1.3), 0.05 / speed)
+		smack.tween_property(v.body, "rotation:x", lean0 + 0.12, 0.05 / speed)
+		smack.chain().tween_property(v.body, "scale", base, 0.32 / speed).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		smack.parallel().tween_property(v.body, "rotation:x", lean0, 0.25 / speed).set_trans(Tween.TRANS_SINE)
+	var turn_back: Vector3 = v.position
 	if hero:
 		turn_back = await _hero_leap(v, contact, foe)
 		if not is_instance_valid(v):
@@ -1105,21 +1199,36 @@ func _attack(d: Dictionary) -> void:
 			if is_instance_valid(t_ref):
 				t_ref.busy = false
 				t_ref.create_tween().tween_property(t_ref, "rotation:y", tv_face, 0.25 / speed))
-	# 4. Follow-through, then a steady walk home and a turn to face the front again.
-	var back_t: float = clampf(dist / 3.2, 0.3, 0.6) / speed
+	# 4. Bounce off the target, then two springy hops home and a turn to face the front again.
+	var bounce: Vector3 = turn_back - dir * minf(0.55, dist * 0.3)
+	var mid: Vector3 = bounce.lerp(home, 0.5)
 	var back := v.create_tween()
-	back.tween_interval(0.35 / speed)
+	back.tween_method(func(k: float) -> void:
+		if is_instance_valid(v):
+			v.position = turn_back.lerp(bounce, k) + Vector3(0, sin(k * PI) * 0.32, 0), 0.0, 1.0, 0.2 / speed).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	back.tween_interval(0.22 / speed)
 	back.tween_callback(func() -> void:
+		if not is_instance_valid(v):
+			return
 		var hd := Vector3(home.x - v.position.x, 0, home.z - v.position.z)
 		if hd.length() > 0.05:
-			v.create_tween().tween_property(v, "rotation:y", v.rotation.y + wrapf(atan2(hd.x, hd.z) - v.rotation.y, -PI, PI), 0.14 / speed)
-		v.play_charge(true, 1.2 * speed))
-	back.tween_method(func(k: float) -> void:
-		v.position = turn_back.lerp(home, k), 0.0, 1.0, back_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			v.create_tween().tween_property(v, "rotation:y", v.rotation.y + wrapf(atan2(hd.x, hd.z) - v.rotation.y, -PI, PI), 0.12 / speed))
+	for leg: Array in [[bounce, mid], [mid, home]]:
+		var a: Vector3 = leg[0]
+		var b: Vector3 = leg[1]
+		var hop_t: float = clampf(a.distance_to(b) / 3.0, 0.14, 0.26) / speed
+		back.tween_method(func(k: float) -> void:
+			if is_instance_valid(v):
+				v.position = a.lerp(b, k) + Vector3(0, sin(k * PI) * 0.26, 0), 0.0, 1.0, hop_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		back.tween_callback(func() -> void:
+			if is_instance_valid(v):
+				v.spring(0.14)
+				Burst.spawn(m, &"dust_ring", v.global_position + Vector3(0, 0.05, 0), Color(1, 1, 1, 0.45), 0.3))
 	back.tween_callback(func() -> void:
-		v.position = home
-		v.play_charge(false))
-	back.tween_property(v, "rotation:y", face0, 0.18 / speed).set_trans(Tween.TRANS_SINE)
+		if is_instance_valid(v):
+			v.position = home
+			v.play_charge(false))
+	back.tween_property(v, "rotation:y", face0, 0.16 / speed).set_trans(Tween.TRANS_SINE)
 	back.tween_callback(func() -> void: v.busy = false)
 
 

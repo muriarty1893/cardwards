@@ -9,7 +9,7 @@ const START_HP := 40
 const MAX_ARMOUR := 20
 const MAX_HP := 40
 const START_HAND := 5
-const HAND_LIMIT := 8
+const HAND_LIMIT := 10
 ## Max magic grows by 1 each turn up to this.
 const MAGIC_CAP := 10
 const MAGIC_CAP_MAX := 15

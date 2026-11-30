@@ -354,6 +354,6 @@ func test_cache_shuffles_into_own_deck() -> bool:
 	var s: GameState = Fx.blank()
 	var n: int = s.players[0].deck.size()
 	_cast(s, CardDB.card(&"ember_cache"))
-	assert_eq(s.players[0].deck.size(), n + 2, "two Ember Sparks into your own deck")
-	assert_eq(s.players[0].deck.filter(func(c: CardData) -> bool: return c.id == &"ember_spark").size(), 2, "both sparks")
+	assert_eq(s.players[0].deck.size(), n + 5, "five Ember Sparks into your own deck")
+	assert_eq(s.players[0].deck.filter(func(c: CardData) -> bool: return c.id == &"ember_spark").size(), 5, "all five sparks")
 	return true

@@ -108,6 +108,11 @@ func panels() -> Array[Control]:
 	return [_you, _rival, _you_bar, _rival_bar, _gems_plate, end_turn_button, pause_button]
 
 
+## Just the magic gems (the hand's update shows the magic a play spent at once).
+func set_magic(s: GameState, human: int) -> void:
+	_gems.set_magic(s.players[human].magic, s.players[human].max_magic)
+
+
 func refresh(s: GameState, human: int) -> void:
 	_fill_corner("You", s.players[human], "TURN %d" % s.turn)
 	var foe: GameState.PlayerState = s.players[s.opponent(human)]

@@ -185,10 +185,6 @@ static func result(kind: StringName, source: Dictionary, e: GameEvent, m: MatchC
 			if hit_back and v:
 				pos = v.global_position + (pos - spot(m, d["player"], d["lane"]))
 			var attack: bool = kind == &"attack_hit"
-			if attack:
-				await m.player.hit_stop(hit)
-				if not is_instance_valid(m):
-					return
 			if attack and hit == Action.Hit.CRIT:
 				Audio.sfx(&"hit_crit")
 			elif amt >= 4:
@@ -221,6 +217,11 @@ static func result(kind: StringName, source: Dictionary, e: GameEvent, m: MatchC
 				Burst.spawn(m, &"stars", pos, Palette.GOLD, 1.8)
 				m.rig.punch_zoom()
 			m.rig.kick(0.06 if glance else minf(0.6, 0.15 + 0.05 * amt + (0.2 if crit else 0.0)))
+			# The blow shows (sparks, ring, number), then the freeze-frame holds it.
+			if attack and not hit_back:
+				await m.player.hit_stop(hit)
+				if not is_instance_valid(m):
+					return
 			if v:
 				if amt > 0:
 					v.play_hit()
@@ -238,10 +239,6 @@ static func result(kind: StringName, source: Dictionary, e: GameEvent, m: MatchC
 		&"hero_damaged":
 			var human: bool = d["player"] == MatchController.HUMAN
 			var pos: Vector3 = _hero_pos(m, d["player"])
-			if kind == &"attack_hit":
-				await m.player.hit_stop(int(source.get("hit", Action.Hit.NORMAL)))
-				if not is_instance_valid(m):
-					return
 			var soaked: int = int(d.get("armour", 0))
 			if soaked > 0:
 				# Armour takes the hit first: a blue shield flash and its own number.
@@ -260,6 +257,10 @@ static func result(kind: StringName, source: Dictionary, e: GameEvent, m: MatchC
 			m.hud.shake_hero(human)
 			m.rig.kick(0.25)
 			m.hud.refresh(m.state, MatchController.HUMAN)
+			if kind == &"attack_hit":
+				await m.player.hit_stop(int(source.get("hit", Action.Hit.NORMAL)))
+				if not is_instance_valid(m):
+					return
 			await _wait(m, 0.35 / sp)
 			if not is_instance_valid(m):
 				return
@@ -293,7 +294,12 @@ static func result(kind: StringName, source: Dictionary, e: GameEvent, m: MatchC
 				return
 		&"card_drawn", &"card_returned":
 			Audio.sfx(&"card_draw")
-			if e.type == &"card_drawn" and int(d["player"]) == MatchController.HUMAN:
+			if e.type == &"card_drawn" and int(d["player"]) == MatchController.HUMAN and m.player._early_draws > 0:
+				# Already flying in: the hand showed this batch's draws as it began.
+				m.player._early_draws -= 1
+				await _wait(m, 0.06 / sp)
+				return
+			elif e.type == &"card_drawn" and int(d["player"]) == MatchController.HUMAN:
 				# A draw: the card itself flies from the deck pile into its slot, turning face up.
 				m.hand.expect_draw(m.hud.deck_screen_pos())
 				m.refresh_ui()

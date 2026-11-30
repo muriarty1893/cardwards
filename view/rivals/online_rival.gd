@@ -205,7 +205,10 @@ func _tick_clock(delta: float) -> void:
 	if not paused:
 		turn_left = maxf(0.0, turn_left - delta)
 	m.hud.set_fuse(turn_left if turn_left <= FUSE_SECONDS else -1.0, FUSE_SECONDS)
-	if turn_left <= 0.0 and picking:
+	if turn_left <= 0.0 and picking and m.picker.is_choose_one():
+		# Out of time while picking a Choose One option: the card stays in hand.
+		m.picker.force(-1)
+	elif turn_left <= 0.0 and picking:
 		# Out of time while choosing: keep the first card; the turn ends once that has played.
 		m.picker.force(0)
 		return

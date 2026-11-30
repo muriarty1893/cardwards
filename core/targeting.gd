@@ -11,8 +11,8 @@ const CHOSEN: Array[StringName] = [
 
 
 ## The first chosen_* who among the card's effects for `when`, else &"".
-static func chosen_who(c: CardData, when: StringName) -> StringName:
-	for e: EffectData in c.effects_for(when):
+static func chosen_who(c: CardData, when: StringName, choice: int = -1) -> StringName:
+	for e: EffectData in c.effects_for_choice(when, choice):
 		if e.who in CHOSEN:
 			return e.who
 	return &""
@@ -100,6 +100,17 @@ static func resolve(s: GameState, p: int, lane: int, who: StringName, chosen: Ar
 					out.append({"player": p, "lane": l})
 		&"enemy_hero":
 			out.append({"hero": foe})
+		&"random_enemy_creature", &"random_own_creature", &"random_enemy":
+			# Random picks use the match's seeded rng, so both online players see the same one.
+			var q: int = p if who == &"random_own_creature" else foe
+			var pool: Array[Dictionary] = []
+			for l: int in GameState.SPOTS:
+				if s.players[q].at(l) and not (q == p and l == lane):
+					pool.append({"player": q, "lane": l})
+			if who == &"random_enemy":
+				pool.append({"hero": foe})
+			if not pool.is_empty():
+				out.append(pool[s.rng.randi_range(0, pool.size() - 1)])
 		&"own_hero":
 			out.append({"hero": p})
 		&"damaged_creature":

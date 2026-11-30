@@ -58,14 +58,14 @@ func test_neutral_and_spells_claim_nothing() -> bool:
 func test_level_counts_target_meadow() -> bool:
 	var s: GameState = Fx.blank([E, W, F, F])
 	s.players[0].magic = 9
-	var i: int = Fx.give(s, 0, &"magmaw")  # Ember level 2
+	var i: int = Fx.give(s, 0, &"blazehorn")  # Ember level 2
 	assert_eq(Rules.validate(s, Action.play(0, i, 1)), "", "1 Ember lane + the Meadow it lands in")
 	assert_eq(Rules.validate(s, Action.play(0, i, 2)), "Needs 2 Ember Flats lanes", "a Frostpeak lane doesn't count")
 	assert_eq(Rules.validate(s, Action.play(0, i, 0)), "Needs 2 Ember Flats lanes", "its own Ember lane counts once")
 	var s2: GameState = Fx.blank()
 	s2.players[0].magic = 9
 	assert_eq(Rules.validate(s2, Action.play(0, Fx.give(s2, 0, &"flarebeak"), 0)), "", "a level 1 opens any Meadow")
-	assert_eq(Rules.validate(s2, Action.play(0, Fx.give(s2, 0, &"inferno_drake"), 0)), "Needs 3 Ember Flats lanes", "level 3 needs two claimed")
+	assert_eq(Rules.validate(s2, Action.play(0, Fx.give(s2, 0, &"inferno_drake"), 0)), "Needs 2 Ember Flats lanes", "level 2 needs one claimed first")
 	return true
 
 

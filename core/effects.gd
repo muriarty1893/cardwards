@@ -5,7 +5,8 @@ extends RefCounted
 
 
 static func run(s: GameState, p: int, lane: int, card: CardData, when: StringName, targets: Array[Dictionary], ev: Array[GameEvent], ctx: Dictionary = {}) -> void:
-	var effs: Array[EffectData] = card.effects_for(when)
+	# Choose One: only the steps of the picked option (ctx "choice": 0 or 1) run.
+	var effs: Array[EffectData] = card.effects_for_choice(when, int(ctx.get("choice", -1)))
 	if effs.is_empty():
 		return
 	if lane >= 0 and card.kind == CardData.Kind.CREATURE:
@@ -27,10 +28,21 @@ static func run(s: GameState, p: int, lane: int, card: CardData, when: StringNam
 			# Informational only: tells the view what caused the events that follow.
 			ev.append(GameEvent.make(&"ability_triggered", {"player": p, "lane": lane, "card": card.id}))
 			announced = true
-		var ts: Array[Dictionary] = Targeting.resolve(s, p, lane, e.who, targets, c, e.filter_land)
-		_apply(s, p, lane, card, e, ts, targets, ev)
-		if e.who != &"same_target":
-			c["last"] = ts
+		# For each: the whole step (targets included) happens once per point of the count.
+		var times: int = 1
+		if e.repeat != &"":
+			times = Scaling.value(s, p, lane if card.kind == CardData.Kind.CREATURE else -1, e.repeat)
+			if times > 0:
+				ev.append(GameEvent.make(&"for_each", {"player": p, "lane": lane, "card": card.id, "times": times}))
+		for k: int in times:
+			if s.phase == GameState.Phase.OVER:
+				return
+			var ts: Array[Dictionary] = Targeting.resolve(s, p, lane, e.who, targets, c, e.filter_land)
+			_apply(s, p, lane, card, e, ts, targets, ev)
+			if e.who != &"same_target":
+				c["last"] = ts
+			if e.repeat != &"" and k + 1 < times:
+				Rules.resolve_deaths(s, ev)
 
 
 static func _apply(s: GameState, p: int, lane: int, card: CardData, e: EffectData, ts: Array[Dictionary], chosen: Array[Dictionary], ev: Array[GameEvent]) -> void:
@@ -186,6 +198,22 @@ static func _apply(s: GameState, p: int, lane: int, card: CardData, e: EffectDat
 			if CardDB.has_card(e.card_id):
 				for i: int in maxi(e.amount, 1):
 					Rules.add_to_hand(s, _owner(s, p, e.who), CardDB.card(e.card_id), ev)
+		&"mill":
+			# Removes cards from the top of a deck into that player's discard pile.
+			Rules.mill(s, _owner(s, p, e.who), maxi(e.amount, 1), ev)
+		&"copy_to_hand":
+			# A fresh copy of each target creature's card goes to your hand.
+			for t: Dictionary in ts:
+				if _creature(s, t):
+					Rules.add_to_hand(s, p, CardDB.card(s.players[t["player"]].at(t["lane"]).card.id), ev)
+		&"clone":
+			# A copy of each target creature (as printed) is summoned on your side.
+			for t: Dictionary in ts:
+				if _creature(s, t):
+					var src_card: CardData = s.players[t["player"]].at(t["lane"]).card
+					ev.append(GameEvent.make(&"cloned", {"player": p, "from_player": t["player"], "from_lane": t["lane"], "card": src_card.id}))
+					for i: int in maxi(e.amount, 1):
+						Rules.summon(s, p, CardDB.card(src_card.id), -1, ev)
 		&"shuffle_into_deck":
 			if CardDB.has_card(e.card_id):
 				Rules.shuffle_into_deck(s, _owner(s, p, e.who), CardDB.card(e.card_id), maxi(e.amount, 1), ev)

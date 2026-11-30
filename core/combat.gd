@@ -57,8 +57,13 @@ static func resolve(s: GameState, a: Action, ev: Array[GameEvent]) -> void:
 		var dealt: int = attack_damage(atk, a.hit, a.blocked, Rules.damage_reduction(s, foe, a.target_lane))
 		var back: int = hit_back_damage(Rules.effective_attack(s, foe, a.target_lane), Rules.damage_reduction(s, p, a.lane))
 		Rules.damage_creature(s, foe, a.target_lane, dealt, src, ev, a.hit, a.blocked)
-		if s.players[p].at(a.lane) == cr and s.players[foe].at(a.target_lane):
+		# First Strike: the attacker's blow lands first; a defender it destroys never hits back.
+		if Rules.has_keyword(s, p, a.lane, &"first_strike") and s.players[foe].at(a.target_lane) == defender:
+			Rules.resolve_deaths(s, ev)
+		if s.players[p].at(a.lane) == cr and s.players[foe].at(a.target_lane) == defender:
 			Rules.damage_creature(s, p, a.lane, back, {"player": foe, "lane": a.target_lane, "kind": &"hit_back"}, ev)
+		elif s.players[p].at(a.lane) == cr and defender and Rules.has_keyword(s, p, a.lane, &"first_strike"):
+			ev.append(GameEvent.make(&"first_strike", {"player": p, "lane": a.lane}))
 	Rules.resolve_deaths(s, ev)
 	# Level-up XP (living board spec 6): +1 for surviving the attack, +1 for destroying the defender.
 	if s.phase != GameState.Phase.OVER and s.players[p].at(a.lane) == cr:

@@ -12,10 +12,10 @@ func test_creature_heights_and_toon() -> bool:
 		var w: float = maxf(box.size.x, box.size.z) * v.body.scale.x
 		if not VisualDB.merge_pair(c.id).is_empty():
 			# Merged forms: a bigger partner with the other riding on top, still lane-sized.
-			assert_true(h > CreatureView.HEIGHTS[c.level] and w <= CreatureView.MAX_WIDTH * 1.2, "%s merged height %f width %f" % [c.id, h, w])
+			assert_true(h > CreatureView.HEIGHTS[CreatureView.size_tier(c)] and w <= CreatureView.MAX_WIDTH * 1.2, "%s merged height %f width %f" % [c.id, h, w])
 		else:
-			var full_height: bool = absf(h - CreatureView.HEIGHTS[c.level]) < 0.03
-			var width_capped: bool = h < CreatureView.HEIGHTS[c.level] and absf(w - CreatureView.MAX_WIDTH) < 0.03
+			var full_height: bool = absf(h - CreatureView.HEIGHTS[CreatureView.size_tier(c)]) < 0.03
+			var width_capped: bool = h < CreatureView.HEIGHTS[CreatureView.size_tier(c)] and absf(w - CreatureView.MAX_WIDTH) < 0.03
 			assert_true(full_height or width_capped, "%s height %f width %f" % [c.id, h, w])
 		for mi: Node in v.body.find_children("*", "MeshInstance3D", true, false):
 			var m := (mi as MeshInstance3D).get_active_material(0) as ShaderMaterial
@@ -70,7 +70,7 @@ func test_death_does_not_return_to_idle() -> bool:
 
 
 func test_piece_heights() -> bool:
-	assert_eq(CreatureView.HEIGHTS, [0.55, 0.55, 0.72, 0.95] as Array[float], "creature heights by level")
+	assert_eq(CreatureView.HEIGHTS, [0.55, 0.55, 0.72, 0.95] as Array[float], "creature heights by size tier")
 	var lvl1: CreatureView = CreatureView.create(CardDB.card(&"mossback"))
 	var h1: float = Palette.bounds(lvl1.body).size.y * lvl1.body.scale.y
 	assert_true(absf(h1 - 0.55) < 0.055, "level-1 height %.3f ~ 0.55" % h1)
