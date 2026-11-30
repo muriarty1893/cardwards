@@ -2375,12 +2375,12 @@ cost: 4
 effect: on_play steal_hand who=own_hero amount=2
 
 ## Sandstorm
-> Deal 2 damage to every creature that isn't at home.
+> Deal 5 damage to every creature that isn't at home.
 id: sandstorm
 kind: spell
 land: dunes
 cost: 4
-effect: on_play damage who=all_away_creatures amount=2
+effect: on_play damage who=all_away_creatures amount=5
 
 ## Mirage Army
 > Summon three 2/3 Sand Scuttlers.
@@ -2432,7 +2432,7 @@ id: moon_guppy
 kind: creature
 land: neutral
 level: 1
-cost: 2
+cost: 1
 attack: 1
 health: 2
 keywords: 
@@ -2446,8 +2446,8 @@ kind: creature
 land: neutral
 level: 1
 cost: 3
-attack: 2
-health: 3
+attack: 4
+health: 2
 keywords: first_strike
 tribe: spirit
 effect: on_play drain who=opposing amount=2
@@ -2472,7 +2472,7 @@ id: shadow_peddler
 kind: creature
 land: neutral
 level: 1
-cost: 3
+cost: 2
 attack: 2
 health: 3
 keywords: 
@@ -2513,7 +2513,7 @@ land: neutral
 level: 2
 cost: 5
 attack: 1
-health: 2
+health: 1
 keywords: 
 tribe: beast
 legendary: yes
@@ -2536,29 +2536,29 @@ effect: on_play buff_hand who=own_hero amount=2 amount2=2 need_cond=start_40
 effect: on_play draw who=own_hero amount=2 need_cond=start_40
 
 ## Nocturna, Velvet Queen
-> On play: Drain 2 from all enemy creatures.
+> On play: Drain 3 from all enemy creatures.
 id: nocturna_velvet_queen
 kind: creature
 land: neutral
 level: 2
-cost: 6
+cost: 7
 attack: 3
-health: 5
+health: 1
 keywords: 
 tribe: flyer
 legendary: yes
-effect: on_play drain who=all_enemy_creatures amount=2
+effect: on_play drain who=all_enemy_creatures amount=3
 
 ## The Sleeper Beneath
-> Costs 1 less for each creature that died this game.
+> Charge. Costs 1 less for each creature that died this game.
 id: sleeper_beneath
 kind: creature
 land: neutral
 level: 1
-cost: 10
+cost: 12
 attack: 12
 health: 12
-keywords: 
+keywords: charge
 tribe: flyer
 legendary: yes
 effect: in_hand cost_per_death who=own_hero amount=1
@@ -2577,7 +2577,7 @@ effect: on_play gain_magic who=own_hero amount=1
 id: lullaby
 kind: spell
 land: neutral
-cost: 2
+cost: 1
 effect: on_play hush who=chosen_enemy_creature
 effect: on_play draw who=own_hero amount=1
 
@@ -2586,7 +2586,7 @@ effect: on_play draw who=own_hero amount=1
 id: night_market
 kind: spell
 land: neutral
-cost: 2
+cost: 0
 effect: on_play dream_up who=own_hero gift=yes
 
 ## Bad Dream
@@ -2603,7 +2603,7 @@ effect: on_play draw who=own_hero amount=1
 id: moon_elixir
 kind: spell
 land: neutral
-cost: 3
+cost: 5
 effect: on_play double_stats who=chosen_own_creature
 
 ## Moonwell
@@ -2611,7 +2611,7 @@ effect: on_play double_stats who=chosen_own_creature
 id: moonwell
 kind: spell
 land: neutral
-cost: 3
+cost: 4
 effect: on_play grow_magic who=own_hero amount=2
 
 ## Shooting Stars
@@ -2619,7 +2619,7 @@ effect: on_play grow_magic who=own_hero amount=2
 id: shooting_stars
 kind: spell
 land: neutral
-cost: 3
+cost: 2
 effect: on_play split_damage who=own_hero amount=4
 
 ## Twin Guardians

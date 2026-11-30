@@ -178,27 +178,27 @@ const SPEC: Dictionary = {
 	&"grand_heist": [0, 4, 0, 0, [], 0],
 	&"mirage_army": [0, 5, 0, 0, [], 0],
 	&"gluttonous_dreamer": [1, 6, 6, 6, [], 0],
-	&"shadow_peddler": [1, 3, 2, 3, [], 0],
+	&"shadow_peddler": [1, 2, 2, 3, [], 0],
 	&"shiba_shepherd": [1, 4, 3, 4, [&"hardened"], 0],
-	&"sleeper_beneath": [1, 10, 12, 12, [], 0],
+	&"sleeper_beneath": [1, 12, 12, 12, [&"charge"], 0],
 	&"herald_of_the_sleeper": [1, 3, 2, 3, [], 0],
 	&"moonlit_stalker": [1, 4, 4, 3, [&"hidden"], 0],
 	&"dusk_wasp": [1, 2, 2, 1, [&"charge"], 0],
-	&"moon_guppy": [1, 2, 1, 2, [], 0],
-	&"night_market": [0, 2, 0, 0, [], 0],
+	&"moon_guppy": [1, 1, 1, 2, [], 0],
+	&"night_market": [0, 0, 0, 0, [], 0],
 	&"bad_dream": [0, 3, 0, 0, [], 0],
 	&"nightmare": [0, 0, 0, 0, [], 0],
-	&"lullaby": [0, 2, 0, 0, [], 0],
-	&"shooting_stars": [0, 3, 0, 0, [], 0],
-	&"moon_elixir": [0, 3, 0, 0, [], 0],
-	&"moonwell": [0, 3, 0, 0, [], 0],
+	&"lullaby": [0, 1, 0, 0, [], 0],
+	&"shooting_stars": [0, 2, 0, 0, [], 0],
+	&"moon_elixir": [0, 5, 0, 0, [], 0],
+	&"moonwell": [0, 4, 0, 0, [], 0],
 	&"twin_guardians": [0, 3, 0, 0, [], 0],
 	# Legends & Grudges (2026-11-25)
 	&"bog_biter": [1, 2, 2, 2, [], 0],
-	&"bloodbow_ranger": [1, 3, 2, 3, [&"first_strike"], 0],
-	&"nocturna_velvet_queen": [2, 6, 3, 5, [], 0],
+	&"bloodbow_ranger": [1, 3, 4, 2, [&"first_strike"], 0],
+	&"nocturna_velvet_queen": [2, 7, 3, 1, [], 0],
 	&"carrion_hound": [1, 3, 2, 3, [], 0],
-	&"mawra_grave_glutton": [2, 5, 1, 2, [], 0],
+	&"mawra_grave_glutton": [2, 5, 1, 1, [], 0],
 	&"the_rot_king": [2, 6, 4, 5, [], 0],
 	&"grudge_bolt": [0, 2, 0, 0, [], 0],
 	&"vexa_grudgekeeper": [2, 7, 5, 5, [], 0],
@@ -237,7 +237,7 @@ const SPEC_TEXT: Dictionary = {
 	&"sun_obelisk": "The creature in this lane has Sturdy and +1 ATK.",
 	&"sandstone_watchtower": "Start of your turn: Gain 2 armour.",
 	&"sun_shield": "Give one of your creatures +2/+2 and give it Sturdy.",
-	&"sandstorm": "Deal 2 damage to every creature that isn't at home.",
+	&"sandstorm": "Deal 5 damage to every creature that isn't at home.",
 	&"mirage": "Dream Up a creature.",
 	&"heatwave": "Field. End of each turn: Deal 1 damage to every creature that isn't at home.",
 	&"bog_toad": "Sturdy. On play: Choose one: Gain 3 armour; or summon a 1/2 Sporeling.",
@@ -423,7 +423,7 @@ const SPEC_TEXT: Dictionary = {
 	&"gluttonous_dreamer": "On play, if your deck started with 40 cards: Give the creatures in your hand +2/+2. Draw 2 cards.",
 	&"shadow_peddler": "On play: Dark Gift (Dream Up a creature: each choice shows its own bonus).",
 	&"shiba_shepherd": "Battle-hardened. Comes with a 2/2 Cotton Puff follower.",
-	&"sleeper_beneath": "Costs 1 less for each creature that died this game.",
+	&"sleeper_beneath": "Charge. Costs 1 less for each creature that died this game.",
 	&"herald_of_the_sleeper": "On play, if The Sleeper Beneath started in your deck: Give this creature +2/+2 and give it Guard.",
 	&"moonlit_stalker": "Hidden. Last Breath: Dark Gift (Dream Up a creature: each choice shows its own bonus).",
 	&"dusk_wasp": "Charge. Last Breath: Deal 2 damage randomly split among enemies.",
@@ -439,7 +439,7 @@ const SPEC_TEXT: Dictionary = {
 	# Legends & Grudges (2026-11-25)
 	&"bog_biter": "On play: Drain 1 from the opposing creature.",
 	&"bloodbow_ranger": "First Strike. On play: Drain 2 from the opposing creature.",
-	&"nocturna_velvet_queen": "On play: Drain 2 from all enemy creatures.",
+	&"nocturna_velvet_queen": "On play: Drain 3 from all enemy creatures.",
 	&"carrion_hound": "Whenever a creature dies, give this creature +1/+1.",
 	&"mawra_grave_glutton": "Whenever a creature dies, double the ATK and HP of this creature.",
 	&"the_rot_king": "On play: Deal 1 damage to all enemy creatures. Whenever a creature dies, give this creature +2/+2.",
@@ -518,7 +518,8 @@ func test_cards_validate() -> bool:
 			# Since 2026-11-30 creatures need at most 2 lanes: cheap ones 1, the 5+ cost ones 2.
 			var band: Array = [[], [1, 10], [5, 10]][c.level]
 			if c.land == CardData.Land.NEUTRAL:
-				band = [1, 10]
+				# Magic can grow past 10 (up to GameState.MAGIC_CAP_MAX), so a neutral giant may cost more.
+				band = [1, GameState.MAGIC_CAP_MAX]
 			assert_true(c.cost >= band[0] and c.cost <= band[1], "%s cost in level band" % c.id)
 			assert_true(c.attack >= 0 and c.health > 0, "%s stats" % c.id)
 		elif not c.is_creature():

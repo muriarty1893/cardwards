@@ -77,10 +77,10 @@ func test_mawra_doubles_whenever_a_creature_dies() -> bool:
 	var ev: Array[GameEvent] = []
 	Rules.destroy_creature(s, 1, 1, ev)
 	Rules.resolve_deaths(s, ev)
-	assert_eq([Rules.effective_attack(s, 0, 0), Rules.effective_max_hp(s, 0, 0)], [2, 4], "doubled once")
+	assert_eq([Rules.effective_attack(s, 0, 0), Rules.effective_max_hp(s, 0, 0)], [2, 2], "doubled once (a 1/1)")
 	Rules.destroy_creature(s, 1, 2, ev)
 	Rules.resolve_deaths(s, ev)
-	assert_eq([Rules.effective_attack(s, 0, 0), Rules.effective_max_hp(s, 0, 0)], [4, 8], "doubled twice")
+	assert_eq([Rules.effective_attack(s, 0, 0), Rules.effective_max_hp(s, 0, 0)], [4, 4], "doubled twice")
 	return true
 
 
