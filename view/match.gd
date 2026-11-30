@@ -139,7 +139,7 @@ func _ready() -> void:
 		_begin(opening)
 		return
 	if "--demo-results" in OS.get_cmdline_user_args():
-		results.show_result(true, 9)
+		results.show_result(true, 9, "", "", match_stats())
 		return
 	if "--auto-attack" in OS.get_cmdline_user_args():
 		_demo_attack()
@@ -202,6 +202,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
 		if hud and not results.visible:
 			hud.toggle_pause()
+			get_viewport().set_input_as_handled()
+		return
+	# Space ends your turn (when END TURN could be pressed and nothing is being aimed or picked).
+	if key and key.pressed and not key.echo and key.keycode == KEY_SPACE:
+		if hud and not hud.end_turn_button.disabled and input.mode == InputController.Mode.IDLE and not picker.is_open() and not results.visible:
+			_on_end_turn_pressed()
 			get_viewport().set_input_as_handled()
 		return
 	var mb := event as InputEventMouseButton
@@ -602,6 +608,17 @@ func refresh_hand() -> void:
 	hud.set_magic(state, HUMAN)
 
 
+## The results screen's table: [label, yours, rival's] rows from the match state.
+func match_stats() -> Array:
+	var me: GameState.PlayerState = state.players[HUMAN]
+	var foe: GameState.PlayerState = state.players[AI]
+	return [
+		["Hero HP left", maxi(me.hero_hp, 0), maxi(foe.hero_hp, 0)],
+		["Creatures defeated", int(foe.history.get("deaths_own", 0)), int(me.history.get("deaths_own", 0))],
+		["Spells cast", (me.history.get("spells", []) as Array).size(), (foe.history.get("spells", []) as Array).size()],
+	]
+
+
 ## Refresh HUD, hand and input availability from the state.
 func refresh_ui() -> void:
 	hud.refresh(state, HUMAN)
@@ -678,7 +695,7 @@ func play_events(events: Array[GameEvent]) -> void:
 	await player.play(events)
 	if state.phase == GameState.Phase.OVER and not results.visible:
 		await get_tree().create_timer(0.6 / pace).timeout
-		results.show_result(state.winner == HUMAN, state.turn)
+		results.show_result(state.winner == HUMAN, state.turn, "", "", match_stats())
 
 
 func _on_action_requested(a: Action) -> void:

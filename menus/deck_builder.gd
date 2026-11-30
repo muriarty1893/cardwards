@@ -9,6 +9,8 @@ signal closed
 signal deck_chosen(id: StringName)
 
 const FILTERS: Array[String] = ["ALL", "MUSHROOM", "EMBER", "CANDY", "FROST", "DUNES", "NEUTRAL", "SPELLS"]
+## Cost chips: any cost, then 0-1, 2 .. 6, 7+.
+const COSTS: Array[String] = ["ANY COST", "0-1", "2", "3", "4", "5", "6", "7+"]
 const THUMB := 0.72
 ## The hovered card's big preview, floating over the left column.
 const PREVIEW_SCALE := 2.1
@@ -32,6 +34,10 @@ var _copy_b: Button
 var _delete_b: Button
 var _use_b: Button
 var _filter_buttons: Array[Button] = []
+var _cost_filter: int = 0
+var _cost_buttons: Array[Button] = []
+var _search: LineEdit
+var _empty_note: Label
 var _thumbs: Dictionary = {}
 var _preview: CardWidget
 var _deck_buttons: Dictionary = {}
@@ -136,6 +142,41 @@ func _build_middle() -> Control:
 		UiStyle.sound_button(b)
 		row.add_child(b)
 		_filter_buttons.append(b)
+	# Second row: cost chips and a search box (name or rules text).
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 6)
+	col.add_child(row2)
+	for i: int in COSTS.size():
+		var cb := Button.new()
+		cb.name = "Cost_%d" % i
+		cb.text = COSTS[i]
+		cb.toggle_mode = true
+		cb.add_theme_font_size_override("font_size", 14)
+		UiStyle.title(cb)
+		for st: String in ["normal", "hover", "pressed", "focus"]:
+			var csb := UiStyle.panel(Palette.MAGIC.lightened(0.55) if st == "normal" else (Palette.MAGIC.lightened(0.35) if st == "hover" else Palette.MAGIC.lightened(0.15)), 10)
+			csb.set_border_width_all(3 if st != "pressed" else 4)
+			csb.content_margin_top = 3
+			csb.content_margin_bottom = 3
+			csb.content_margin_left = 8
+			csb.content_margin_right = 8
+			if st == "focus":
+				csb.draw_center = false
+			cb.add_theme_stylebox_override(st, csb)
+		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			cb.add_theme_color_override(c, UiStyle.WOOD_INK)
+		cb.pressed.connect(set_cost_filter.bind(i))
+		UiStyle.sound_button(cb)
+		row2.add_child(cb)
+		_cost_buttons.append(cb)
+	_search = LineEdit.new()
+	_search.name = "Search"
+	_search.placeholder_text = "Search names and rules..."
+	_search.clear_button_enabled = true
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.add_theme_font_size_override("font_size", 15)
+	_search.text_changed.connect(set_search)
+	row2.add_child(_search)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -150,11 +191,23 @@ func _build_middle() -> Control:
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
 	pad.add_child(_grid)
-	for c: CardData in CardDB.collectible_cards():
-		if not c.deck_legal or c.curse:
-			continue
+	# Cheapest first, creatures before buildings and spells at the same cost, then by name.
+	var pool: Array[CardData] = CardDB.collectible_cards().filter(func(c: CardData) -> bool: return c.deck_legal and not c.curse)
+	pool.sort_custom(func(a: CardData, b: CardData) -> bool:
+		if a.cost != b.cost:
+			return a.cost < b.cost
+		if a.kind != b.kind:
+			return a.kind < b.kind
+		return a.display_name < b.display_name)
+	for c: CardData in pool:
 		_grid.add_child(_make_thumb(c))
+	_empty_note = UiStyle.label("No cards match. Try another land, cost or word.", 18, UiStyle.WOOD_INK)
+	_empty_note.name = "NoMatches"
+	_empty_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_empty_note.visible = false
+	col.add_child(_empty_note)
 	set_filter(0)
+	set_cost_filter(0)
 	return col
 
 
@@ -328,12 +381,50 @@ func set_filter(i: int) -> void:
 	_filter = i
 	for j: int in _filter_buttons.size():
 		_filter_buttons[j].set_pressed_no_signal(j == i)
+	_apply_filters()
+
+
+## 0 any cost, 1 cost 0-1, 2..6 that cost, 7 cost 7 or more.
+func set_cost_filter(i: int) -> void:
+	_cost_filter = i
+	for j: int in _cost_buttons.size():
+		_cost_buttons[j].set_pressed_no_signal(j == i)
+	_apply_filters()
+
+
+## Shows only cards whose name or rules text contains `text` (any case).
+func set_search(text: String) -> void:
+	if _search and _search.text != text:
+		_search.text = text
+	_apply_filters()
+
+
+## The land / cost / search filters together decide which cards show.
+func _apply_filters() -> void:
+	var lands: int = CardData.REAL_LANDS.size()
+	var words: String = _search.text.strip_edges().to_lower() if _search else ""
+	var shown: int = 0
 	for id: StringName in _thumbs:
 		var c: CardData = _thumbs[id]["card"]
-		var lands: int = CardData.REAL_LANDS.size()
+		var i: int = _filter
 		var show: bool = i == 0 or (i <= lands and c.land == CardData.REAL_LANDS[i - 1]) \
 			or (i == lands + 1 and c.land == CardData.Land.NEUTRAL) or (i == lands + 2 and c.kind == CardData.Kind.SPELL)
+		match _cost_filter:
+			0:
+				pass
+			1:
+				show = show and c.cost <= 1
+			7:
+				show = show and c.cost >= 7
+			_:
+				show = show and c.cost == _cost_filter
+		if show and words != "":
+			show = c.display_name.to_lower().contains(words) or CardText.render(c).to_lower().contains(words)
 		(_thumbs[id]["holder"] as Control).visible = show
+		if show:
+			shown += 1
+	if _empty_note:
+		_empty_note.visible = shown == 0
 
 
 func visible_cards() -> int:

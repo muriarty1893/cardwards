@@ -104,7 +104,11 @@ func _build_ui() -> void:
 		for st: String in ["normal", "hover", "pressed", "focus"]:
 			var sb := UiStyle.panel(base.lerp(Color.WHITE, 0.55) if st == "normal" else (base.lerp(Color.WHITE, 0.3) if st == "hover" else base), 16)
 			if st == "pressed":
+				# The picked deck: a thick gold frame with a glow.
 				sb.set_border_width_all(6)
+				sb.border_color = Palette.GOLD
+				sb.shadow_color = Color(Palette.GOLD, 0.55)
+				sb.shadow_size = 10
 			if st == "focus":
 				sb.draw_center = false
 				sb.border_color = Palette.MAGIC
@@ -112,6 +116,24 @@ func _build_ui() -> void:
 		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			btn.add_theme_color_override(c, Palette.INK)
 		btn.pressed.connect(_select_deck.bind(d.id))
+		btn.mouse_entered.connect(func() -> void: _dim_deck(btn, false))
+		btn.mouse_exited.connect(func() -> void: _dim_deck(btn, not btn.button_pressed))
+		var tag := UiStyle.title(UiStyle.label("YOUR DECK", 15, Color.WHITE)) as Label
+		tag.name = "PickedTag"
+		tag.add_theme_color_override("font_outline_color", UiStyle.WOOD_INK)
+		tag.add_theme_constant_override("outline_size", 7)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tag_bg := Panel.new()
+		tag_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag_bg.add_theme_stylebox_override("panel", UiStyle.panel(Palette.GOLD, 10))
+		tag_bg.size = Vector2(112, 26)
+		tag_bg.position = Vector2((w - 112.0) / 2.0, -16)
+		tag.size = tag_bg.size
+		tag_bg.add_child(tag)
+		tag_bg.name = "Picked"
+		tag_bg.visible = false
+		btn.add_child(tag_bg)
 		UiStyle.sound_button(btn)
 		decks.add_child(btn)
 		_deck_buttons[d.id] = btn
@@ -241,7 +263,19 @@ func open_deck_builder() -> DeckBuilder:
 func _select_deck(id: StringName) -> void:
 	Session.player_deck = id
 	for k: StringName in _deck_buttons:
-		(_deck_buttons[k] as Button).set_pressed_no_signal(k == id)
+		var b := _deck_buttons[k] as Button
+		b.set_pressed_no_signal(k == id)
+		var tag: Node = b.get_node_or_null("Picked")
+		if tag:
+			(tag as Control).visible = k == id
+			_dim_deck(b, k != id)
+
+
+## Decks you haven't picked fade back a little so the picked one stands out.
+func _dim_deck(b: Button, dim: bool) -> void:
+	if b.get_node_or_null("Picked") == null:
+		return
+	b.create_tween().tween_property(b, "modulate", Color(0.8, 0.8, 0.8) if dim else Color.WHITE, 0.12)
 
 
 func _select_difficulty(i: int) -> void:

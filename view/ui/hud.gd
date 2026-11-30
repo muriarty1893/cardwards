@@ -573,7 +573,8 @@ func _build_bottom() -> void:
 	_gems_plate.offset_top = _gems_plate.offset_bottom - GEMS_PLATE.y
 	add_child(_gems_plate)
 	_gems = MagicGems.new()
-	_gems.position = Vector2(-4, 0)
+	# Centred on the plate (all GameState.MAGIC_CAP gems fit inside it).
+	_gems.position = ((GEMS_PLATE - _gems.size) / 2.0).floor()
 	_gems_plate.add_child(_gems)
 	end_turn_button = Button.new()
 	end_turn_button.name = "EndTurn"
@@ -605,6 +606,7 @@ func _build_bottom() -> void:
 	end_turn_button.offset_left = -MARGIN - END_TURN_SIZE.x
 	end_turn_button.offset_bottom = -MARGIN
 	end_turn_button.offset_top = -MARGIN - END_TURN_SIZE.y
+	end_turn_button.tooltip_text = "End your turn  (Space)"
 	end_turn_button.pressed.connect(func() -> void:
 		_squish(end_turn_button)
 		end_turn_pressed.emit())

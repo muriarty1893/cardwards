@@ -3,8 +3,9 @@ extends Control
 ## The human's magic as GameState.MAGIC_CAP diamond gems: filled = magic to spend, empty =
 ## spent this turn (up to the max), hidden = not unlocked yet. Magic above the cap shows "+N".
 
-const GEM := Vector2(20, 30)
-const GAP := 4.0
+## Sized so all GameState.MAGIC_CAP gems fit the plate over END TURN.
+const GEM := Vector2(14, 26)
+const GAP := 3.0
 const FULL := Color("#b48cff")
 const SHINE := Color("#f0e2ff")
 const EMPTY := Color("#2a2550")
@@ -12,6 +13,8 @@ const EMPTY := Color("#2a2550")
 var _magic: int = 0
 var _max: int = 0
 var _extra: Label
+## "magic/max" badge on the plate's top edge, so the number is readable at a glance.
+var _count: Label
 var _pop_from: int = 0
 var _pop_t: float = 0.0
 
@@ -26,6 +29,14 @@ func _init() -> void:
 	_extra.position = Vector2(size.x - 8, -6)
 	_extra.visible = false
 	add_child(_extra)
+	_count = UiStyle.title(UiStyle.label("0/0", 17, Color.WHITE)) as Label
+	_count.name = "Count"
+	_count.add_theme_color_override("font_outline_color", Palette.INK)
+	_count.add_theme_constant_override("outline_size", 7)
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_count.size = Vector2(80, 22)
+	_count.position = Vector2(size.x - 80, -26)
+	add_child(_count)
 
 
 func set_magic(magic: int, max_magic: int) -> void:
@@ -38,6 +49,8 @@ func set_magic(magic: int, max_magic: int) -> void:
 	_max = max_magic
 	_extra.text = "+%d" % extra()
 	_extra.visible = extra() > 0
+	_count.text = "%d/%d" % [magic, max_magic] if magic <= max_magic else str(magic)
+	_count.add_theme_color_override("font_color", Color.WHITE if magic > 0 else Color("#c9c3e8"))
 	queue_redraw()
 
 
@@ -75,7 +88,7 @@ func _draw() -> void:
 				var a: float = k * PI / 2.0 + pop * 2.0
 				draw_line(c + Vector2(cos(a), sin(a)) * (h.y + 2.0), c + Vector2(cos(a), sin(a)) * (h.y + 2.0 + 10.0 * pop), Color(SHINE, pop), 3.0)
 		var pts := PackedVector2Array([c + Vector2(0, -h.y), c + Vector2(h.x, 0), c + Vector2(0, h.y), c + Vector2(-h.x, 0)])
-		var ink := PackedVector2Array([c + Vector2(0, -h.y - 4), c + Vector2(h.x + 4, 0), c + Vector2(0, h.y + 4), c + Vector2(-h.x - 4, 0)])
+		var ink := PackedVector2Array([c + Vector2(0, -h.y - 3), c + Vector2(h.x + 3, 0), c + Vector2(0, h.y + 3), c + Vector2(-h.x - 3, 0)])
 		draw_colored_polygon(ink, Palette.INK)
 		draw_colored_polygon(pts, FULL if states[i] == 2 else EMPTY)
 		if states[i] == 2:

@@ -16,7 +16,8 @@ func _init() -> void:
 
 
 ## `reason` (online endings) goes under the title; `title` replaces VICTORY!/DEFEAT (NO CONTEST).
-func show_result(won: bool, turns: int, reason: String = "", title_text: String = "") -> void:
+## `stats`: rows of [label, your number, rival's number] shown as a small table.
+func show_result(won: bool, turns: int, reason: String = "", title_text: String = "", stats: Array = []) -> void:
 	for c: Node in get_children():
 		c.queue_free()
 	var dim := ColorRect.new()
@@ -47,6 +48,8 @@ func show_result(won: bool, turns: int, reason: String = "", title_text: String 
 	var sub := UiStyle.label("The match lasted %d turns." % turns, 18)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(sub)
+	if not stats.is_empty():
+		vb.add_child(_stats_table(stats))
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("separation", 16)
@@ -70,6 +73,30 @@ func show_result(won: bool, turns: int, reason: String = "", title_text: String 
 	var tw := create_tween()
 	tw.tween_property(panel, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	again.grab_focus()
+
+
+## You and the rival side by side: a header row, then one row per stat; the better number is gold.
+func _stats_table(stats: Array) -> Control:
+	var grid := GridContainer.new()
+	grid.name = "Stats"
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 28)
+	grid.add_theme_constant_override("v_separation", 4)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for h: String in ["", "YOU", "RIVAL"]:
+		var hl := UiStyle.title(UiStyle.label(h, 16, UiStyle.WOOD_INK)) as Label
+		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grid.add_child(hl)
+	for row: Array in stats:
+		var name_l := UiStyle.label(String(row[0]), 17, UiStyle.WOOD_INK)
+		grid.add_child(name_l)
+		for k: int in 2:
+			var mine: int = int(row[1 + k])
+			var other: int = int(row[2 - k])
+			var v := UiStyle.title(UiStyle.label(str(mine), 20, Palette.GOLD.darkened(0.25) if mine > other else UiStyle.WOOD_INK)) as Label
+			v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			grid.add_child(v)
+	return grid
 
 
 ## Online: the REMATCH button's text and whether it can be pressed ("Waiting for rival…", "Rival left").

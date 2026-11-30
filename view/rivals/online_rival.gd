@@ -165,7 +165,7 @@ func _show_over(msg: Dictionary) -> void:
 		return
 	if not m.results.visible:
 		await m.get_tree().create_timer(0.4).timeout
-		m.results.show_result(won, m.state.turn, why)
+		m.results.show_result(won, m.state.turn, why, "", m.match_stats())
 	elif why != "":
 		m.results.set_reason(why)
 	if session.rival_left:

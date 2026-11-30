@@ -137,3 +137,44 @@ func test_hover_preview_is_big() -> bool:
 	b.close()
 	_restore(old)
 	return true
+
+
+func test_builder_sorts_and_filters_by_cost_and_words() -> bool:
+	var b := DeckBuilder.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(b)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var all: int = b.visible_cards()
+	b.set_cost_filter(DeckBuilder.COSTS.find("7+"))
+	var big: int = b.visible_cards()
+	assert_true(big > 0 and big < all, "7+ narrows to the big cards")
+	b.set_cost_filter(0)
+	b.set_search("fireball")
+	assert_eq(b.visible_cards(), 1, "search finds Fireball by name")
+	b.set_search("first strike")
+	assert_true(b.visible_cards() >= 4, "search reads rules text too")
+	b.set_search("zzzz no such card")
+	assert_eq(b.visible_cards(), 0, "nothing matches")
+	assert_true((b.find_child("NoMatches", true, false) as Control).visible, "says so")
+	b.set_search("")
+	# Cards run cheapest first.
+	var last: int = -1
+	var sorted: bool = true
+	for n: Node in b.find_children("*", "GridContainer", true, false)[0].get_children():
+		var c: CardData = CardDB.card(StringName(n.name))
+		if c.cost < last:
+			sorted = false
+		last = c.cost
+	assert_true(sorted, "grid sorted by cost")
+	b.close()
+	return true
+
+
+func test_gem_count_badge() -> bool:
+	var g := MagicGems.new()
+	g.set_magic(3, 7)
+	assert_eq((g.get_node("Count") as Label).text, "3/7", "magic / max")
+	g.set_magic(12, 10)
+	assert_eq((g.get_node("Count") as Label).text, "12", "above max: just the number")
+	assert_true(g.custom_minimum_size.x <= Hud.GEMS_PLATE.x, "all gems fit the plate")
+	g.free()
+	return true
