@@ -13,6 +13,11 @@ uniform bool vertex_color_srgb = false;
 uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
 uniform float sway = 0.0;
 uniform float rim_strength = 0.25;
+// Self-lit parts (flames, runes, eyes): the base colour is added again as light. `glow` covers the
+// whole surface (glTF emissive parts); with `vertex_glow`, 1 - vertex alpha masks it (forged bodies
+// paint their lava seams and glowing markings into the alpha).
+uniform float glow = 0.0;
+uniform bool vertex_glow = false;
 #ifdef CUTOUT
 uniform float alpha_cut = 0.5;
 #endif
@@ -79,5 +84,9 @@ void fragment() {
 	ALBEDO = out_col(base);
 	ROUGHNESS = 1.0;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_strength;
-	EMISSION = out_col(base * rim + vec3(flash * 0.6));
+	float g = glow;
+	if (vertex_glow) {
+		g = max(g, 1.0 - COLOR.a);
+	}
+	EMISSION = out_col(base * (rim + g) + vec3(flash * 0.6));
 }

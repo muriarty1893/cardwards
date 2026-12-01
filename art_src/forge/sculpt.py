@@ -162,6 +162,13 @@ class Clay:
         ca = nt.nodes.new("ShaderNodeVertexColor")
         ca.layer_name = "Col"
         nt.links.new(ca.outputs["Color"], p.inputs["Base Color"])
+        # glow mask (1 - vertex alpha) lights the colour itself; export swaps this for an alpha link
+        nt.links.new(ca.outputs["Color"], p.inputs["Emission Color"])
+        inv = nt.nodes.new("ShaderNodeMath")
+        inv.operation = 'SUBTRACT'
+        inv.inputs[0].default_value = 1.0
+        nt.links.new(ca.outputs["Alpha"], inv.inputs[1])
+        nt.links.new(inv.outputs[0], p.inputs["Emission Strength"])
         p.inputs["Roughness"].default_value = 0.7
         me.materials.clear()
         me.materials.append(mat)
@@ -254,3 +261,162 @@ def crease(ob, hexcol, lo=0.6, hi=0.85, strength=1.0, fn=None):
         old = V(attr.data[i].color[:3])
         mix = old.lerp(c, min(1.0, w))
         attr.data[i].color = (mix.x, mix.y, mix.z, 1.0)
+
+
+def glow(ob, fn, hexcol=None, strength=1.0):
+    """Self-lit markings on a painted body (lava veins, runes, glowing eyes): where fn(p, n) gives a weight
+    0..1 the vertex alpha holds the glow (the game lights the colour by 1 - alpha) and, with hexcol, that
+    colour is laid on unshaded."""
+    me = ob.data
+    attr = me.color_attributes["Col"]
+    c = V(srgb(_HEX.get(hexcol, hexcol))) if hexcol else None
+    for i, v in enumerate(me.vertices):
+        w = max(0.0, min(1.0, fn(v.co, v.normal))) * strength
+        if w <= 0:
+            continue
+        r, g, b, a = attr.data[i].color
+        if c is not None:
+            m = V((r, g, b)).lerp(c, min(1.0, w))
+            r, g, b = m.x, m.y, m.z
+        attr.data[i].color = (r, g, b, min(a, 1.0 - min(1.0, w)))
+
+
+def glow_crease(ob, hexcol, lo=0.6, hi=0.85, strength=1.0, fn=None):
+    """Like crease, but the seams also glow (lava between muscles and plates)."""
+    me = ob.data
+    attr = me.color_attributes["Col"]
+    shade = me.attributes["Shade"]
+    c = V(srgb(_HEX.get(hexcol, hexcol)))
+    for i, v in enumerate(me.vertices):
+        w = smoothstep(hi, lo, shade.data[i].value) * strength
+        if fn:
+            w *= max(0.0, min(1.0, fn(v.co, v.normal)))
+        if w <= 0:
+            continue
+        w = min(1.0, w)
+        r, g, b, a = attr.data[i].color
+        m = V((r, g, b)).lerp(c, w)
+        attr.data[i].color = (m.x, m.y, m.z, min(a, 1.0 - w))
+
+
+def noise3(p, scale=0.2, seed=0):
+    """Smooth value noise 0..1 at point p (cells `scale` across)."""
+    q = V((p.x / scale, p.y / scale, p.z / scale))
+    i, j, k = math.floor(q.x), math.floor(q.y), math.floor(q.z)
+    fx, fy, fz = q.x - i, q.y - j, q.z - k
+    fx, fy, fz = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy), fz * fz * (3 - 2 * fz)
+
+    def h(a, b, c):
+        return _h3(a, b, c, seed)
+    x00 = h(i, j, k) + (h(i + 1, j, k) - h(i, j, k)) * fx
+    x10 = h(i, j + 1, k) + (h(i + 1, j + 1, k) - h(i, j + 1, k)) * fx
+    x01 = h(i, j, k + 1) + (h(i + 1, j, k + 1) - h(i, j, k + 1)) * fx
+    x11 = h(i, j + 1, k + 1) + (h(i + 1, j + 1, k + 1) - h(i, j + 1, k + 1)) * fx
+    y0 = x00 + (x10 - x00) * fy
+    y1 = x01 + (x11 - x01) * fy
+    return y0 + (y1 - y0) * fz
+
+
+def fbm(p, scale=0.2, seed=0, octaves=3):
+    """Layered noise 0..1 (clouds, nebulae, mottling)."""
+    t, amp, tot = 0.0, 1.0, 0.0
+    for o in range(octaves):
+        t += noise3(p, scale / (2 ** o), seed + o * 31) * amp
+        tot += amp
+        amp *= 0.5
+    return t / tot
+
+
+def shatter(C, ob, cell=0.17, gap=0.014, thick=0.04, lift=0.012, seed=1, rim="ff7a1a", core_budget=5000,
+            keep=None, jitter=0.0, edge=None):
+    """Elemental bodies: breaks a painted Clay body into separate plates (3D Voronoi cells about `cell` across)
+    floating over a core. Each plate shrinks towards its own centre (leaving `gap`), rises by `lift` and gets
+    `thick`ness inwards; its inner side and edges are painted `rim` and glow, so light pours out of the cracks.
+    The original body stays underneath as the core (decimated to core_budget faces) for the recipe to paint
+    (molten, starry...). keep(p) -> True leaves a face out of the plates (bare core there).
+    Plates are rigid-ish pieces weighted by distance to the bones. Returns the plates object."""
+    from .core import srgb as _srgb
+    me = ob.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    col = bm.verts.layers.float_color.get("Col")
+    if keep:
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if keep(f.calc_center_median())], context='FACES')
+
+    def cell_of(p):
+        q = V((p.x / cell, p.y / cell, p.z / cell))
+        ci, cj, ck = math.floor(q.x), math.floor(q.y), math.floor(q.z)
+        best, bc = 9.0, None
+        for i in range(ci - 1, ci + 2):
+            for j in range(cj - 1, cj + 2):
+                for k in range(ck - 1, ck + 2):
+                    f = V((i + _h3(i, j, k, seed), j + _h3(i, j, k, seed + 7), k + _h3(i, j, k, seed + 13)))
+                    d = (f - q).length
+                    if d < best:
+                        best, bc = d, (i, j, k)
+        return bc
+    fcell = {f.index: cell_of(f.calc_center_median()) for f in bm.faces}
+    cut = [e for e in bm.edges if len(e.link_faces) == 2
+           and fcell[e.link_faces[0].index] != fcell[e.link_faces[1].index]]
+    bmesh.ops.split_edges(bm, edges=cut)
+    bm.verts.ensure_lookup_table()
+    # islands of faces sharing vertices
+    parent = list(range(len(bm.verts)))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for f in bm.faces:
+        vs = [v.index for v in f.verts]
+        for v in vs[1:]:
+            ra, rb = find(vs[0]), find(v)
+            if ra != rb:
+                parent[ra] = rb
+    groups = {}
+    for v in bm.verts:
+        groups.setdefault(find(v.index), []).append(v)
+    for gi, vs in enumerate(groups.values()):
+        c = sum((v.co for v in vs), V()) / len(vs)
+        n = sum((v.normal for v in vs), V())
+        n = n.normalized() if n.length > 1e-6 else V((0, 0, 1))
+        lf = lift * (1.0 + jitter * (2 * _h3(gi, 3, 7, seed) - 1))      # some slabs float further out
+        for v in vs:
+            d = c - v.co
+            v.co += (d.normalized() * min(gap, d.length * 0.5) if d.length > 1e-6 else V()) + n * lf
+    n_outer = len(bm.verts)
+    bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=thick)
+    bm.verts.ensure_lookup_table()
+    rc = V(_srgb(rim))
+    if col:
+        for v in bm.verts[n_outer:]:
+            v[col] = (rc.x, rc.y, rc.z, 0.0)
+        # outer edges of each plate: darkened (edge colour) so the slabs read as solid pieces
+        if edge:
+            ec = V(_srgb(edge))
+            for v in bm.verts[:n_outer]:
+                if v.is_boundary:
+                    r, g, b, a = v[col]
+                    m = V((r, g, b)).lerp(ec, 0.7)
+                    v[col] = (m.x, m.y, m.z, 1.0)
+    me2 = bpy.data.meshes.new(ob.name + "Plates")
+    bm.to_mesh(me2)
+    bm.free()
+    for mat in me.materials:
+        me2.materials.append(mat)
+    for f in me2.polygons:
+        f.use_smooth = True
+    plates = C._link(ob.name + "Plates", me2, None, None, True, None)
+    # the core underneath needs far fewer faces
+    dc = ob.modifiers.new("Core", 'DECIMATE')
+    dc.ratio = min(1.0, core_budget / max(len(me.polygons), 1))
+    dg = bpy.context.evaluated_depsgraph_get()
+    me3 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    ob.modifiers.clear()
+    old = ob.data
+    ob.data = me3
+    for f in me3.polygons:
+        f.use_smooth = True
+    bpy.data.meshes.remove(old)
+    return plates

@@ -100,16 +100,21 @@ class Creature:
         return (p[0] + dx * mx, p[1] + dy, p[2] + dz)
 
     # ---------- materials
-    def mat(self, name, hexcol, rough=0.75, metal=0.0):
+    def mat(self, name, hexcol, rough=0.75, metal=0.0, glow=0.0):
+        """glow > 0 makes a self-lit part (flames, runes, eyes): the material is named <name>_glow, which the
+        game's toon shader lights by that much."""
         if name in self.mats:
             return self.mats[name]
         self.hexes[name] = hexcol
-        m = bpy.data.materials.new(name)
+        m = bpy.data.materials.new(name + ("_glow" if glow > 0 else ""))
         m.use_nodes = True
         p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         p.inputs["Base Color"].default_value = (*srgb(hexcol), 1)
         p.inputs["Roughness"].default_value = rough
         p.inputs["Metallic"].default_value = metal
+        if glow > 0:
+            p.inputs["Emission Color"].default_value = (*srgb(hexcol), 1)
+            p.inputs["Emission Strength"].default_value = min(glow, 1.0)
         m.diffuse_color = (*srgb(hexcol), 1)
         self.mats[name] = m
         return m
@@ -122,8 +127,10 @@ class Creature:
         return self.mats[m] if isinstance(m, str) else m
 
     # ---------- skeleton
-    def bone(self, name, head, tail, parent=None, deform=True):
-        self.bones[name] = dict(head=V(head), tail=V(tail), parent=parent, deform=deform)
+    def bone(self, name, head, tail, parent=None, deform=True, fx=False):
+        """fx=True: an effects bone (spinning rings, orbiting planets, wings, flickering flames) that only the parts
+        given to it follow; sculpted bodies get no weight from it."""
+        self.bones[name] = dict(head=V(head), tail=V(tail), parent=parent, deform=deform, fx=fx)
         return name
 
     def mirror_bone(self, name, head, tail, parent=None, deform=True):
@@ -192,6 +199,8 @@ class Creature:
         return self._link(name, me2, m, bone, smooth, allowed)
 
     def ellipsoid(self, name, c, r, m, bone=None, rot=(0, 0, 0), segs=20, rings=12, smooth=True, allowed=None):
+        if getattr(self, "lean", False) and segs == 20 and max(r) < 0.05:
+            segs, rings = (10, 6) if max(r) < 0.025 else (14, 8)     # tiny parts need few faces
         bm = bmesh.new()
         bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=rings, radius=1)
         M = Matrix.Translation(V(c)) @ euler(rot).to_matrix().to_4x4() @ Matrix.Diagonal((*r, 1))
@@ -214,12 +223,13 @@ class Creature:
         bmesh.ops.transform(bm, matrix=Matrix.Translation(V(c)) @ euler(rot).to_matrix().to_4x4(), verts=bm.verts)
         return self._bm_obj(name, bm, m, bone, smooth)
 
-    def tube(self, name, pts, radii, m, bone=None, res=10, caps=True, allowed=None, smooth=True):
-        """Tapered bent tube through pts (horns, tails, limbs, tentacles). radii: one per point."""
+    def tube(self, name, pts, radii, m, bone=None, res=10, caps=True, allowed=None, smooth=True, bevel=3):
+        """Tapered bent tube through pts (horns, tails, limbs, tentacles). radii: one per point. bevel sets the
+        roundness of the cross-section (1 = octagon, for small parts)."""
         cu = bpy.data.curves.new(name, "CURVE")
         cu.dimensions = '3D'
         cu.bevel_depth = 1.0
-        cu.bevel_resolution = 3
+        cu.bevel_resolution = bevel
         cu.resolution_u = res
         cu.use_fill_caps = caps
         sp = cu.splines.new('BEZIER')
@@ -394,7 +404,7 @@ class Creature:
             if bone:
                 ob.vertex_groups[bone].add(list(range(len(ob.data.vertices))), 1.0, 'REPLACE')
                 continue
-            cands = allowed or deform
+            cands = allowed or [n for n in deform if not self.bones[n].get("fx")]
             for v in ob.data.vertices:
                 p = v.co
                 ws = []
@@ -451,7 +461,13 @@ class Creature:
         for n in deform:
             if n not in ob.vertex_groups:
                 ob.vertex_groups.new(name=n)
-        unweighted = [v.index for v in ob.data.vertices if not v.groups]
+        for n, b in self.bones.items():
+            if b.get("fx") and n in ob.vertex_groups:
+                ob.vertex_groups.remove(ob.vertex_groups[n])
+        for n in deform:
+            if n not in ob.vertex_groups:
+                ob.vertex_groups.new(name=n)
+        unweighted = [v.index for v in ob.data.vertices if not any(g.weight > 1e-4 for g in v.groups)]
         if unweighted:
             ob.vertex_groups[deform[0]].add(unweighted, 1.0, 'REPLACE')
         rig.select_set(False)
@@ -467,10 +483,46 @@ class Creature:
         rig.animation_data.action = bpy.data.actions["Idle"]
         self.scene.frame_set(1)
         import contextlib, io
+        glowing = _alpha_for_export(body)
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             bpy.ops.export_scene.gltf(filepath=f"{OUT_DIR}/{self.id}.glb", export_format='GLB', use_selection=True,
                                       export_animations=True, export_animation_mode='ACTIONS', export_skins=True,
                                       export_yup=True, export_apply=False, export_force_sampling=True)
+        for m, links in glowing:
+            _restore_preview_glow(m, links)
+
+
+def _alpha_for_export(body):
+    """Painted bodies with a glow mask in their vertex alpha: the glTF exporter writes RGBA vertex colours only
+    when the material uses the alpha, so link it to the BSDF alpha (and drop the preview emission) for export.
+    Returns what to restore."""
+    out = []
+    for m in body.data.materials:
+        if not m or not m.name.endswith("_paint"):
+            continue
+        attr = body.data.color_attributes.get("Col")
+        if attr is None or all(d.color[3] >= 0.999 for d in attr.data):
+            continue
+        nt = m.node_tree
+        p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        ca = next(n for n in nt.nodes if n.type == "VERTEX_COLOR")
+        saved = []
+        for sock in ("Emission Color", "Emission Strength"):
+            for l in list(p.inputs[sock].links):
+                saved.append((l.from_socket, p.inputs[sock]))
+                nt.links.remove(l)
+        nt.links.new(ca.outputs["Alpha"], p.inputs["Alpha"])
+        out.append((m, saved))
+    return out
+
+
+def _restore_preview_glow(m, saved):
+    nt = m.node_tree
+    p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    for l in list(p.inputs["Alpha"].links):
+        nt.links.remove(l)
+    for a, b in saved:
+        nt.links.new(a, b)
 
 
 def euler(rot):

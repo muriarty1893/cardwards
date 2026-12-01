@@ -102,7 +102,7 @@ func _bake_card(c: CardData) -> void:
 	else:
 		subject = _spell_subject(c)
 	_stage.add_child(subject)
-	_pose(subject)
+	_pose(subject, VisualDB.art_time(c.id))
 	var box: AABB = _world_bounds(subject)
 	if box.size == Vector3.ZERO:
 		# Sprites have no mesh bounds: frame the icon's fixed spot.
@@ -197,14 +197,14 @@ func _bake_hero(id: String, path: String, bg: Color) -> void:
 
 
 ## Seek idle a little way in so the pose isn't the bind pose.
-func _pose(n: Node) -> void:
+func _pose(n: Node, at: float = 0.3) -> void:
 	var ap := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap == null:
 		return
 	for a: String in ["Idle", "Flying_Idle", "Idle_Neutral"]:
 		if ap.has_animation(a):
 			ap.play(a)
-			ap.seek(0.3, true)
+			ap.seek(at, true)
 			ap.pause()
 			return
 

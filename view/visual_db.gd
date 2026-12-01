@@ -162,8 +162,8 @@ const ENTRIES: Dictionary = {
 	&"molten_titan": {"model": "forged/molten_titan.glb", "tint": &"none"},
 	&"sprinkle_sprite": {"model": "forged/sprinkle_sprite.glb", "tint": &"none"},
 	&"gumdrop_baker": {"model": "forged/gumdrop_baker.glb", "tint": &"none"},
-	&"bonbon_unicorn_queen": {"model": "forged/bonbon_unicorn_queen.glb", "tint": &"none"},
-	&"twinstripe_peppermare": {"model": "forged/twinstripe_peppermare.glb", "tint": &"none"},
+	&"bonbon_unicorn_queen": {"model": "forged/bonbon_unicorn_queen.glb", "tint": &"none", "turn": -35.0},
+	&"twinstripe_peppermare": {"model": "forged/twinstripe_peppermare.glb", "tint": &"none", "turn": -35.0},
 	&"taffy_wolf_matron": {"model": "forged/taffy_wolf_matron.glb", "tint": &"none"},
 	&"cakequake_behemoth": {"model": "forged/cakequake_behemoth.glb", "tint": &"none"},
 	&"snowdrift_sage": {"model": "forged/snowdrift_sage.glb", "tint": &"none"},
@@ -175,10 +175,10 @@ const ENTRIES: Dictionary = {
 	&"sand_pickpocket": {"model": "forged/sand_pickpocket.glb", "tint": &"none"},
 	&"dune_bandit": {"model": "forged/dune_bandit.glb", "tint": &"none"},
 	&"alpaking_thief_king": {"model": "forged/alpaking_thief_king.glb", "tint": &"none"},
-	&"sandglider_sphinx": {"model": "forged/sandglider_sphinx.glb", "tint": &"none"},
+	&"sandglider_sphinx": {"model": "forged/sandglider_sphinx.glb", "tint": &"none", "art_t": 0.6},
 	&"caravan_master": {"model": "forged/caravan_master.glb", "tint": &"none"},
 	&"dune_leviathan": {"model": "forged/dune_leviathan.glb", "tint": &"none"},
-	&"gluttonous_dreamer": {"model": "forged/gluttonous_dreamer.glb", "tint": &"none"},
+	&"gluttonous_dreamer": {"model": "forged/gluttonous_dreamer.glb", "tint": &"none", "turn": -30.0},
 	&"shadow_peddler": {"model": "forged/shadow_peddler.glb", "tint": &"none"},
 	&"shiba_shepherd": {"model": "forged/shiba_shepherd.glb", "tint": &"none"},
 	&"sleeper_beneath": {"model": "forged/sleeper_beneath.glb", "tint": &"none"},
@@ -251,7 +251,7 @@ const ENTRIES: Dictionary = {
 	&"duchess_bonbonpaw": {"model": "forged/duchess_bonbonpaw.glb", "tint": &"none"},
 	&"grand_fence": {"model": "forged/grand_fence.glb", "tint": &"none"},
 	&"hailmother_ysra": {"model": "forged/hailmother_ysra.glb", "tint": &"none"},
-	&"pyrrhos_spellstorm": {"model": "forged/pyrrhos_spellstorm.glb", "tint": &"none"},
+	&"pyrrhos_spellstorm": {"model": "forged/pyrrhos_spellstorm.glb", "tint": &"none", "turn": -35.0},
 	&"grudge_bolt": {}, &"last_stand": {}, &"shield_bash": {},
 	&"snowball": {}, &"mourning_toll": {},
 	# Choose One, For each, mill and copy spells (2026-11-30)
@@ -659,6 +659,11 @@ static func merge_pair(id: StringName) -> Array:
 ## Degrees to turn a creature's model so it faces forward like the others (models from other packs).
 static func turn(id: StringName) -> float:
 	return float(ENTRIES.get(id, {}).get("turn", 0.0))
+
+
+## Moment of the idle clip the card picture is taken at (seconds; "art_t" in the entry).
+static func art_time(id: StringName) -> float:
+	return float(ENTRIES.get(id, {}).get("art_t", 0.3))
 
 
 static func tint(id: StringName) -> Color:
