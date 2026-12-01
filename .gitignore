@@ -4,3 +4,4 @@
 export/
 server/node_modules/
 server/.wrangler/
+web/cards.md

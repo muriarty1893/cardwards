@@ -23,6 +23,7 @@ anti_aliasing/quality/msaa_3d=2
 
 [autoload]
 
+LiveCards="*res://autoload/live_cards.gd"
 Session="*res://autoload/session.gd"
 Settings="*res://autoload/settings.gd"
 Audio="*res://autoload/audio.gd"

@@ -151,10 +151,7 @@ static func _ensure_loaded() -> void:
 	# data/cards.md (the editable card list) wins over the .tres files.
 	if FileAccess.file_exists(CardsMd.PATH):
 		CardsMd.apply(FileAccess.get_file_as_string(CardsMd.PATH), _cards, _card_list)
-	_card_list.sort_custom(func(a: CardData, b: CardData) -> bool:
-		var la: int = _land_rank(a.land)
-		var lb: int = _land_rank(b.land)
-		return la < lb if la != lb else _ORDER.find(a.id) < _ORDER.find(b.id))
+	_sort_cards()
 	for file: String in ResourceLoader.list_directory(DECK_DIR):
 		if not file.ends_with(".tres"):
 			continue
@@ -163,6 +160,22 @@ static func _ensure_loaded() -> void:
 			push_error("CardDB: %s is not a DeckData resource" % file)
 			continue
 		_decks[d.id] = d
+
+
+## Applies a newer cards.md (fetched from the live site by LiveCards) over the loaded cards.
+## Cards change in place, so anything already holding a CardData sees the new values.
+static func apply_live(text: String) -> PackedStringArray:
+	_ensure_loaded()
+	var problems: PackedStringArray = CardsMd.apply(text, _cards, _card_list)
+	_sort_cards()
+	return problems
+
+
+static func _sort_cards() -> void:
+	_card_list.sort_custom(func(a: CardData, b: CardData) -> bool:
+		var la: int = _land_rank(a.land)
+		var lb: int = _land_rank(b.land)
+		return la < lb if la != lb else _ORDER.find(a.id) < _ORDER.find(b.id))
 
 
 ## Lands in display order (CardData.REAL_LANDS), Neutral last.
