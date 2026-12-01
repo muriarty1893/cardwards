@@ -29,7 +29,7 @@ func test_new_cards_load() -> bool:
 		assert_true(CardDB.has_card(id), "%s exists" % id)
 		if CardDB.has_card(id):
 			assert_true(not CardDB.card(id).collectible, "%s is not collectible" % id)
-	assert_eq(CardDB.collectible_cards().size(), 47 + 32 + 30 + 73 + 18 + 5 + 8, "213 collectible cards (Dark Moon adds 73, Legends & Grudges 18, 5 caches, 8 spells on 2026-11-30)")
+	assert_eq(CardDB.collectible_cards().size(), 47 + 32 + 30 + 73 + 18 + 5 + 8 + 6, "219 collectible cards (Dark Moon adds 73, Legends & Grudges 18, 5 caches, 8 spells on 2026-11-30, 6 legendary spells on 2026-12-01)")
 	return true
 
 

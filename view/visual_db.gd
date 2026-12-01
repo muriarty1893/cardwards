@@ -187,6 +187,12 @@ const ENTRIES: Dictionary = {
 	&"dusk_wasp": {"model": "forged/dusk_wasp.glb", "tint": &"none"},
 	&"moon_guppy": {"model": "forged/moon_guppy.glb", "tint": &"none"},
 	&"dark_moon": {},
+	&"cataclysm": {},
+	&"mother_mycelium": {},
+	&"eternal_winter": {},
+	&"hand_of_the_sun_king": {},
+	&"grand_confection": {},
+	&"eclipse": {},
 	&"moon_left": {},
 	&"moon_right": {},
 	&"fungal_feast": {},
@@ -304,6 +310,12 @@ const SPELL_ICONS: Dictionary = {
 	&"snow_globe": "res://assets/icons/crystal-ball.svg",
 	&"ice_armor": "res://assets/icons/ice-shield.svg",
 	&"dark_moon": "res://assets/icons/evil-moon.svg",
+	&"cataclysm": "res://assets/icons/burning-meteor.svg",
+	&"mother_mycelium": "res://assets/icons/mushrooms-cluster.svg",
+	&"eternal_winter": "res://assets/icons/snowflake-2.svg",
+	&"hand_of_the_sun_king": "res://assets/icons/sun-radiations.svg",
+	&"grand_confection": "res://assets/icons/cupcake.svg",
+	&"eclipse": "res://assets/icons/evil-moon.svg",
 	&"moon_left": "res://assets/icons/anticlockwise-rotation.svg",
 	&"moon_right": "res://assets/icons/clockwise-rotation.svg",
 	&"fungal_feast": "res://assets/icons/carnivorous-plant.svg",
@@ -403,6 +415,16 @@ const CARD_SCENES: Dictionary = {
 	&"shield_bash": {"scene": "29_Block", "y": 0.1},
 	&"mirage": {"scene": "30_Wizard", "y": 0.35},
 }
+## Legendary spells with their own Blender model (res://assets/monsters/forged/spells/<id>.glb): their card
+## picture is the model on its land, and SpellKit plays it over the board when they are cast.
+const SPELL_MODELS: Array[StringName] = [&"cataclysm", &"mother_mycelium", &"eternal_winter", &"hand_of_the_sun_king",
+	&"grand_confection", &"eclipse"]
+
+
+static func spell_model_path(id: StringName) -> String:
+	return "res://assets/monsters/forged/spells/%s.glb" % id
+
+
 ## Glow behind spell icons, by land.
 const SPELL_GLOW: Array[Color] = [Color("#b6ff7a"), Color("#ffb03a"), Color("#ff9fe0"), Color("#bfe8ff"), Color("#ffe07a"), Color("#ffd27a")]
 ## Background sky behind card pictures, by land.
@@ -483,6 +505,13 @@ const SPELL_FX: Dictionary = {
 	&"snow_globe": {"kind": &"hero", "color": Color("#bfe8ff")},
 	&"ice_armor": {"kind": &"circle", "color": Color("#9fd8ff")},
 	&"dark_moon": {"kind": &"swirl", "color": Color("#8a5aff")},
+	# Legendary spells: their own Blender model plays the moment (SpellKit.model_moment).
+	&"cataclysm": {"kind": &"model", "model": &"cataclysm", "entry": &"drop", "color": Color("#ff7a1a"), "size": 4.8, "sound": &"fire_whoosh"},
+	&"mother_mycelium": {"kind": &"model", "model": &"mother_mycelium", "entry": &"rise", "color": Color("#8affd8"), "size": 5.2},
+	&"eternal_winter": {"kind": &"model", "model": &"eternal_winter", "entry": &"slam", "color": Color("#9ae8ff"), "size": 5.4},
+	&"hand_of_the_sun_king": {"kind": &"model", "model": &"hand_of_the_sun_king", "entry": &"sweep", "color": Color("#ffd23a"), "size": 4.8},
+	&"grand_confection": {"kind": &"model", "model": &"grand_confection", "entry": &"burst", "color": Color("#ff8ac8"), "size": 4.4},
+	&"eclipse": {"kind": &"model", "model": &"eclipse", "entry": &"hover", "color": Color("#c88aff"), "size": 5.0},
 	&"fungal_feast": {"kind": &"vines", "color": Color("#5aa34a")},
 	&"mycelium_call": {"kind": &"circle", "color": Color("#8dff6a")},
 	&"rot_harvest": {"kind": &"blizzard", "color": Color("#7a8a4a")},

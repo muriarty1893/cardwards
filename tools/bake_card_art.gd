@@ -99,6 +99,11 @@ func _bake_card(c: CardData) -> void:
 		b.rotation.y = 0.5
 		b.scale = Vector3.ONE * 1.4
 		subject = b
+	elif c.id in VisualDB.SPELL_MODELS:
+		# Legendary spells: their own model standing on the land, like a creature.
+		subject = Palette.model(VisualDB.spell_model_path(c.id), 1.6)
+		Toon.apply(subject)
+		subject.rotation.y = 0.35
 	else:
 		subject = _spell_subject(c)
 	_stage.add_child(subject)

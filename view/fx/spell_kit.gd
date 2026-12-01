@@ -66,6 +66,8 @@ static func play(m: MatchController, recipe: Dictionary, caster: int, targets: A
 				circle(m, _ground(t), col, 0.7 / speed, 0.9)
 				swirl(m, t, col)
 			await _wait(m, 0.35 / speed)
+		&"model":
+			await model_moment(m, recipe, caster, targets, speed)
 
 
 static func _wait(m: MatchController, s: float) -> void:
@@ -338,3 +340,125 @@ static func swirl(m: MatchController, at: Vector3, col: Color) -> void:
 				s.scale = Vector3.ONE * (1.0 - k * 0.6), 0.0, 1.0, 0.55)
 		tw.tween_callback(s.queue_free)
 	Burst.spawn(m, &"stars", at + Vector3(0, 0.6, 0), col, 1.0)
+
+
+## Legendary spells: the spell's own Blender model (VisualDB.SPELL_MODELS) appears over the board and plays its
+## entry, then the usual hits follow. entry: drop (meteor onto the foe), rise (grows out of your side), slam
+## (falls into the middle), sweep (rises on the foe's side and drags across to yours), burst (lands on your side
+## and pops), hover (rises over the middle and beams down). ~1.3 s at normal speed.
+static func model_moment(m: MatchController, recipe: Dictionary, caster: int, targets: Array[Vector3], speed: float) -> void:
+	var id: StringName = recipe.get("model", &"")
+	var path: String = VisualDB.spell_model_path(id)
+	if not ResourceLoader.exists(path):
+		return
+	var col: Color = recipe.get("color", Color.WHITE)
+	var size: float = recipe.get("size", 2.0)
+	var own: Vector3 = _side(m, caster)
+	var foe: Vector3 = _side(m, 1 - caster)
+	var mid: Vector3 = own.lerp(foe, 0.5)
+	# Aim at the creatures hit (heroes sit far off the board and would pull the moment out of view).
+	var aim: Vector3 = foe
+	var on_board: Array[Vector3] = []
+	for t: Vector3 in targets:
+		if t.y < Island.TOP_Y + 1.0:
+			on_board.append(t)
+	if not on_board.is_empty():
+		aim = Vector3.ZERO
+		for t: Vector3 in on_board:
+			aim += t
+		aim /= on_board.size()
+	var mdl: Node3D = Palette.model(path, size)
+	Toon.apply(mdl, Toon.NO_TINT, 0.0, true)
+	m.add_child(mdl)
+	var cam: Camera3D = m.get_viewport().get_camera_3d()
+	var face := func(at: Vector3) -> void:
+		mdl.global_position = at
+		if cam:
+			var c: Vector3 = cam.global_position
+			mdl.look_at(Vector3(c.x, at.y, c.z), Vector3.UP)
+			mdl.rotate_object_local(Vector3.UP, PI)   # models face +z
+	var ground: float = Island.TOP_Y
+	var entry: StringName = recipe.get("entry", &"rise")
+	match entry:
+		&"drop":
+			var land := Vector3(aim.x, ground, aim.z)
+			var start: Vector3 = land + (own - foe).normalized() * 3.5 + Vector3(0, 6.5, 0)
+			face.call(start)
+			mdl.look_at(land, Vector3.UP)
+			mdl.rotate_object_local(Vector3.UP, PI)
+			var tw := mdl.create_tween()
+			tw.tween_property(mdl, "global_position", land - Vector3(0, size * 0.25, 0), 0.5 / speed).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+			await tw.finished
+			blast(m, land + Vector3(0, 0.4, 0), col, 2.4)
+			ShockRing.spawn(m, _ground(land), col, 3.0, 0.5)
+			for t: Vector3 in targets:
+				blast(m, t, col, 1.0)
+			m.rig.kick(0.45)
+		&"rise", &"sweep":
+			var at: Vector3 = own if entry == &"rise" else foe
+			var base := Vector3(at.x, ground, at.z)
+			face.call(base - Vector3(0, size, 0))
+			circle(m, _ground(base), col, 1.2 / speed, 2.2)
+			Burst.spawn(m, &"smoke", base, col.lightened(0.3), 2.0)
+			var tw := mdl.create_tween()
+			tw.tween_property(mdl, "global_position", base, 0.5 / speed).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+			await tw.finished
+			m.rig.kick(0.2)
+			if entry == &"sweep":
+				var to := Vector3(own.x, ground, own.z)
+				var tw2 := mdl.create_tween()
+				tw2.tween_property(mdl, "global_position", base.lerp(to, 0.6), 0.45 / speed).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+				await tw2.finished
+			else:
+				for t: Vector3 in targets:
+					swirl(m, t, col)
+				Burst.spawn(m, &"stars", base + Vector3(0, size * 0.8, 0), col, 2.5)
+		&"slam":
+			var land := Vector3(mid.x, ground, mid.z)
+			face.call(land + Vector3(0, 6.0, 0))
+			var tw := mdl.create_tween()
+			tw.tween_property(mdl, "global_position", land - Vector3(0, 0.1, 0), 0.32 / speed).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+			await tw.finished
+			m.rig.kick(0.4)
+			ShockRing.spawn(m, _ground(land), col, 3.5, 0.6)
+			circle(m, _ground(land), col, 1.0 / speed, 3.0)
+			var spots: Array[Vector3] = targets.duplicate()
+			if spots.is_empty():
+				spots.append(foe)
+			blizzard(m, spots, col, 0.6 / speed)
+		&"burst":
+			var land := Vector3(own.x, ground, own.z)
+			face.call(land + Vector3(0, 4.5, 0))
+			var tw := mdl.create_tween()
+			tw.tween_property(mdl, "global_position", land, 0.4 / speed).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BOUNCE)
+			await tw.finished
+			var pop := mdl.create_tween()
+			pop.tween_property(mdl, "scale", Vector3.ONE * 1.2, 0.12 / speed)
+			pop.tween_property(mdl, "scale", Vector3.ONE, 0.12 / speed)
+			Burst.spawn(m, &"stars", land + Vector3(0, size * 0.6, 0), col, 3.0)
+			Burst.spawn(m, &"sparks", land + Vector3(0, size * 0.6, 0), Color("#ffe04a"), 2.5)
+			for t: Vector3 in targets:
+				swirl(m, t, col)
+		_:  # hover
+			var at := Vector3(mid.x, ground + 1.2, mid.z)
+			face.call(at)
+			mdl.scale = Vector3.ONE * 0.05
+			var tw := mdl.create_tween()
+			tw.tween_property(mdl, "scale", Vector3.ONE, 0.4 / speed).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+			await tw.finished
+			for t: Vector3 in targets:
+				beam(m, at + Vector3(0, size * 0.55, 0), t, col, 0.4 / speed)
+			await _wait(m, 0.3 / speed)
+	await _wait(m, 0.35 / speed)
+	# fade away
+	var out := mdl.create_tween()
+	out.tween_method(func(v: float) -> void:
+		if is_instance_valid(mdl):
+			Toon.set_dissolve(mdl, v), 0.0, 1.0, 0.45 / speed)
+	out.tween_callback(mdl.queue_free)
+	await _wait(m, 0.15 / speed)
+
+
+## Middle of a player's two centre lanes, at creature height.
+static func _side(m: MatchController, p: int) -> Vector3:
+	return m.board.anchor(p, 1).lerp(m.board.anchor(p, 2), 0.5)

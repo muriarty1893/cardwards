@@ -46,3 +46,16 @@ func test_no_symbol_glyphs_in_ui_code() -> bool:
 						bad.append("%s/%s uses %s" % [dir, f, g])
 	assert_eq(bad, [], "no symbol glyphs")
 	return true
+
+
+func test_legendary_spell_models() -> bool:
+	# Each legendary spell with its own Blender model: the file exists, the card is a legendary spell, and its
+	# cast recipe plays that model.
+	for id: StringName in VisualDB.SPELL_MODELS:
+		var c: CardData = CardDB.card(id)
+		assert_true(c != null and c.kind == CardData.Kind.SPELL and c.legendary, "%s is a legendary spell" % id)
+		assert_true(ResourceLoader.exists(VisualDB.spell_model_path(id)), "model exists for %s" % id)
+		var r: Dictionary = VisualDB.SPELL_FX.get(id, {})
+		assert_eq(r.get("kind", &""), &"model", "%s cast plays its model" % id)
+		assert_eq(r.get("model", &""), id, "%s recipe names its model" % id)
+	return true

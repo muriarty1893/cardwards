@@ -112,7 +112,8 @@ func _ids(ids: PackedStringArray) -> void:
 	for i: int in ids.size():
 		var c: CardData = CardDB.card(StringName(ids[i]))
 		var pos := Vector3((i - (ids.size() - 1) / 2.0) * 2.2, 0, 0)
-		var mdl: Node3D = Palette.model(VisualDB.model_path(c.id), 1.6)
+		var path: String = VisualDB.spell_model_path(c.id) if c.id in VisualDB.SPELL_MODELS else VisualDB.model_path(c.id)
+		var mdl: Node3D = Palette.model(path, 1.6)
 		Toon.apply(mdl, VisualDB.tint(c.id))
 		mdl.position = pos
 		mdl.rotation.y = _yaw()

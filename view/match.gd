@@ -166,6 +166,15 @@ func _ready() -> void:
 					_human_dream_up()
 				else:
 					await perform(Action.choose(HUMAN, 0 if how == "left" else 1)))
+		if arg.begins_with("--demo-spell="):
+			# Dev view: cast any spell on the --demo-cards board (give this flag before --demo-cards).
+			var sid := StringName(arg.substr(13))
+			get_tree().create_timer(0.6).timeout.connect(func() -> void:
+				state.active = HUMAN
+				state.phase = GameState.Phase.MAIN
+				state.players[HUMAN].magic = 10
+				state.players[HUMAN].hand.append(CardDB.card(sid))
+				await perform(Action.play(HUMAN, state.players[HUMAN].hand.size() - 1, -1)))
 		if arg == "--demo-draw":
 			# Dev view: a card flying from the deck into the hand (screenshot it mid-flight).
 			get_tree().create_timer(0.8).timeout.connect(func() -> void:

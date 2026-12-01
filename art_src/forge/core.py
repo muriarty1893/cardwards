@@ -363,6 +363,39 @@ class Creature:
             self.export(rig, body)
         return rig, body
 
+    def finish_prop(self, export=True):
+        """Spell models: no skeleton, every part joined into one mesh and exported to forged/spells/<id>.glb
+        (the game animates the whole model)."""
+        objs = [p[0] for p in self.parts]
+        if any("Col" in o.data.color_attributes for o in objs):
+            for o in objs:
+                if "Col" not in o.data.color_attributes:
+                    a = o.data.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT')
+                    for d in a.data:
+                        d.color = (1, 1, 1, 1)
+        for o in bpy.context.selected_objects:
+            o.select_set(False)
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.join()
+        body = bpy.context.active_object
+        body.name = body.data.name = self.id
+        if export:
+            import os, contextlib, io
+            out = OUT_DIR + "/spells"
+            os.makedirs(out, exist_ok=True)
+            for o in bpy.context.selected_objects:
+                o.select_set(False)
+            body.select_set(True)
+            glowing = _alpha_for_export(body)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                bpy.ops.export_scene.gltf(filepath=f"{out}/{self.id}.glb", export_format='GLB', use_selection=True,
+                                          export_animations=False, export_yup=True, export_apply=False)
+            for m, links in glowing:
+                _restore_preview_glow(m, links)
+        return body
+
     def _make_rig(self):
         arm = bpy.data.armatures.new(self.id + "_rig")
         rig = bpy.data.objects.new("Rig", arm)
@@ -554,10 +587,18 @@ def preview_setup(rig):
 
 
 def run(cid, export=True):
-    import importlib
-    mod = importlib.import_module("forge.creatures." + cid)
+    import importlib, os
+    is_spell = os.path.exists(f"{REPO}/art_src/forge/spells/{cid}.py")
+    mod = importlib.import_module(("forge.spells." if is_spell else "forge.creatures.") + cid)
     importlib.reload(mod)
     C = Creature(cid)
+    if is_spell:
+        C.lean = True
+        C.budget_scale = 1.0
+        mod.build(C)
+        body = C.finish_prop(export)
+        d = body.dimensions
+        return f"{cid}: spell model, {len(body.data.vertices)} verts, {d.x:.2f} x {d.y:.2f} x {d.z:.2f}"
     # Legends keep full sculpt detail; everyone else is smaller on the board and gets 60% of the polygons
     # (keeps the web download in check).
     C.budget_scale = 1.0 if "legend)" in (mod.__doc__ or "") else 0.6

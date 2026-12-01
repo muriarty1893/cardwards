@@ -23,7 +23,7 @@ func test_every_card_has_known_effect() -> bool:
 
 
 func test_spell_fx_recipes_are_valid() -> bool:
-	var kinds: Array[StringName] = [&"comet", &"beam", &"rain", &"vines", &"slash", &"spike", &"blizzard", &"circle", &"hero", &"swirl"]
+	var kinds: Array[StringName] = [&"comet", &"beam", &"rain", &"vines", &"slash", &"spike", &"blizzard", &"circle", &"hero", &"swirl", &"model"]
 	for id: StringName in VisualDB.SPELL_FX:
 		var c: CardData = CardDB.card(id)
 		assert_true(c != null and c.kind == CardData.Kind.SPELL, "%s is a spell" % id)

@@ -104,6 +104,13 @@ const SPEC: Dictionary = {
 	&"bark_shield": [0, 1, 0, 0, [], 0], &"candy_shell": [0, 2, 0, 0, [], 0],
 	# Dark Moon expansion
 	&"dark_moon": [0, 4, 0, 0, [], 0],
+	# 2026-12-01 legendary spells, one per land
+	&"cataclysm": [0, 9, 0, 0, [], 0],
+	&"mother_mycelium": [0, 7, 0, 0, [], 0],
+	&"eternal_winter": [0, 8, 0, 0, [], 0],
+	&"hand_of_the_sun_king": [0, 7, 0, 0, [], 0],
+	&"grand_confection": [0, 6, 0, 0, [], 0],
+	&"eclipse": [0, 6, 0, 0, [], 0],
 	&"moon_left": [0, 0, 0, 0, [], 0],
 	&"moon_right": [0, 0, 0, 0, [], 0],
 	&"spore_drifter": [1, 1, 1, 2, [], 0],
@@ -347,6 +354,12 @@ const SPEC_TEXT: Dictionary = {
 	&"candy_shell": "Gain 3 armour. Draw a card.",
 	# Dark Moon expansion
 	&"dark_moon": "Choose left or right: every creature moves to the next occupied land around the board. Crossing sides changes owner.",
+	&"cataclysm": "Deal 10 damage randomly split among enemies. Deal 2 damage to all enemy creatures.",
+	&"mother_mycelium": "Summon 4 random creatures of yours that died this game.",
+	&"eternal_winter": "Freeze all enemy creatures. Deal 3 damage to all enemy creatures.",
+	&"hand_of_the_sun_king": "Take control of all enemy creatures with 3 or less ATK.",
+	&"grand_confection": "Give all your creatures +3/+3. Give all your creatures Dash.",
+	&"eclipse": "Drain 2 from all enemy creatures. Draw 2 cards.",
 	&"moon_left": "Every creature moves to the next occupied land on its left, around the board.",
 	&"moon_right": "Every creature moves to the next occupied land on its right, around the board.",
 	&"spore_drifter": "Last Breath: Summon a 1/2 Sporeling.",
@@ -469,19 +482,20 @@ const SPEC_TEXT: Dictionary = {
 
 func test_card_count() -> bool:
 	var cards: Array[CardData] = CardDB.all_cards()
-	assert_eq(cards.size(), 234, "234 cards (47 + card expansion 2's 41 + Sunny Dunes 14 + 16 more + Dark Moon's 80 + Legends & Grudges 18 + 5 caches and their 5 when-drawn cards + 8 Choose One / For each / mill / copy spells)")
-	assert_eq(CardDB.collectible_cards().size(), 213, "213 collectible (Dark Moon adds 73 and 7 tokens, Legends & Grudges 18, 5 caches, 8 spells)")
+	assert_eq(cards.size(), 240, "240 cards (47 + card expansion 2's 41 + Sunny Dunes 14 + 16 more + Dark Moon's 80 + Legends & Grudges 18 + 5 caches and their 5 when-drawn cards + 8 Choose One / For each / mill / copy spells + 6 legendary spells)")
+	assert_eq(CardDB.collectible_cards().size(), 219, "219 collectible (Dark Moon adds 73 and 7 tokens, Legends & Grudges 18, 5 caches, 8 spells, 6 legendary spells)")
 	# 10 per land from Rules 2.0, each land's field spell, the two armour spells, then expansion 2 (10 per land,
 	# Frost 11 with the Snowman token), then 4 per land and Sunny Dunes' 14.
 	# Dark Moon: 12 Mushroom, 13 Ember, 13 Candy, 11 Frost, 12 Dunes, 19 Neutral.
 	# Legends & Grudges: 4 Mushroom, 3 Ember, 2 Candy, 2 Frost, 3 Dunes, 4 Neutral.
 	# Caches: one cache and its when-drawn card for each land but Dark Moon.
 	# 2026-11-30: 2 Mushroom, 1 Ember, 1 Candy, 2 Frost, 2 Dunes spells.
-	var per_land: Dictionary = {0: 46, 1: 44, 2: 44, 3: 43, 5: 33}
+	# 2026-12-01: one legendary spell per land (Neutral's is Eclipse).
+	var per_land: Dictionary = {0: 47, 1: 45, 2: 45, 3: 44, 5: 34}
 	for land: int in per_land:
 		assert_eq(cards.filter(func(c: CardData) -> bool: return c.land == land).size(), per_land[land], "%d cards for land %d" % [per_land[land], land])
 	var neutral: Array = cards.filter(func(c: CardData) -> bool: return c.land == CardData.Land.NEUTRAL)
-	assert_eq(neutral.size(), 24, "Star Shard, Dark Moon's 19 and Legends & Grudges' 4 neutral cards")
+	assert_eq(neutral.size(), 25, "Star Shard, Dark Moon's 19, Legends & Grudges' 4 neutral cards and Eclipse")
 	assert_true(neutral.any(func(c: CardData) -> bool: return c.id == &"star_shard"), "star shard")
 	return true
 
@@ -524,8 +538,10 @@ func test_cards_validate() -> bool:
 			assert_true(c.attack >= 0 and c.health > 0, "%s stats" % c.id)
 		elif not c.is_creature():
 			assert_eq(c.level, 0, "%s non-creature level 0" % c.id)
-			# Expansion 2 has 0-cost trade-off spells (Stoke, Sugar Shiv, Sugar High).
-			assert_true(c.cost >= 0 and c.cost <= 7, "%s cost 0-7" % c.id)
+			# Expansion 2 has 0-cost trade-off spells (Stoke, Sugar Shiv, Sugar High). Legendary spells are the
+			# late-game finishers and may cost up to 10, like the biggest creatures.
+			var most: int = 10 if c.legendary else 7
+			assert_true(c.cost >= 0 and c.cost <= most, "%s cost 0-%d" % [c.id, most])
 	return true
 
 

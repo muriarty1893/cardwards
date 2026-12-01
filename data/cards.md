@@ -532,6 +532,15 @@ land: mushroom
 cost: 6
 effect: on_play damage who=all_enemy_creatures scale=own_deaths
 
+## Mother Mycelium
+> Summon 4 random creatures of yours that died this game.
+id: mother_mycelium
+kind: spell
+land: mushroom
+cost: 7
+legendary: yes
+effect: on_play resurrect who=own_hero amount=4
+
 ## Rot Harvest
 > Costs 1 less for each creature that died this game. Deal 3 damage to all creatures.
 id: rot_harvest
@@ -1026,6 +1035,16 @@ land: ember
 cost: 5
 effect: on_play split_damage who=own_hero amount=6
 
+## Cataclysm
+> Deal 10 damage randomly split among enemies. Deal 2 damage to all enemy creatures.
+id: cataclysm
+kind: spell
+land: ember
+cost: 9
+legendary: yes
+effect: on_play split_damage who=own_hero amount=10
+effect: on_play damage who=all_enemy_creatures amount=2
+
 ## Twinflame Hound
 > Merged form of Emberkit + Cinderpup. Dash. When merged: Give this creature +1/+1. After this takes damage, give this creature +1/+0. Level up: Give this creature Flurry.
 id: twinflame_hound
@@ -1511,6 +1530,16 @@ kind: spell
 land: candy
 cost: 4
 effect: on_play summon who=own_hero amount=2 card_id=gumdrop
+
+## Grand Confection
+> Give all your creatures +3/+3. Give all your creatures Dash.
+id: grand_confection
+kind: spell
+land: candy
+cost: 6
+legendary: yes
+effect: on_play buff who=all_own_creatures amount=3 amount2=3
+effect: on_play give_keyword who=all_own_creatures keyword=dash
 
 ## Gummy Goliath
 > Merged form of Gumdrop + Gummy Cub. When merged: Draw a card. Boop: Draw a card.
@@ -1999,6 +2028,16 @@ cost: 6
 effect: on_play damage who=all_enemy_creatures amount=3
 effect: on_play freeze who=all_enemy_creatures
 
+## Eternal Winter
+> Freeze all enemy creatures. Deal 3 damage to all enemy creatures.
+id: eternal_winter
+kind: spell
+land: frost
+cost: 8
+legendary: yes
+effect: on_play freeze who=all_enemy_creatures
+effect: on_play damage who=all_enemy_creatures amount=3
+
 ## Snowman
 id: snowman
 kind: creature
@@ -2390,6 +2429,15 @@ land: dunes
 cost: 5
 effect: on_play summon who=own_hero amount=3 card_id=sand_scuttler
 
+## Hand of the Sun King
+> Take control of all enemy creatures with 3 or less ATK.
+id: hand_of_the_sun_king
+kind: spell
+land: dunes
+cost: 7
+legendary: yes
+effect: on_play steal_creature who=all_enemy_creatures amount=3
+
 ## Cursed Coin
 > When drawn: Deal 2 damage to your hero.
 id: cursed_coin
@@ -2413,6 +2461,19 @@ effect: on_draw armour who=own_hero amount=2
 
 # Neutral
 
+## Moon Guppy
+> On play: Gain 1 max magic.
+id: moon_guppy
+kind: creature
+land: neutral
+level: 1
+cost: 1
+attack: 1
+health: 2
+keywords: 
+tribe: blob
+effect: on_play grow_magic who=own_hero amount=1
+
 ## Dusk Wasp
 > Charge. Last Breath: Deal 2 damage randomly split among enemies.
 id: dusk_wasp
@@ -2426,18 +2487,18 @@ keywords: charge
 tribe: flyer
 effect: on_destroyed split_damage who=own_hero amount=2
 
-## Moon Guppy
-> On play: Gain 1 max magic.
-id: moon_guppy
+## Shadow Peddler
+> On play: Dark Gift (Dream Up a creature: each choice shows its own bonus).
+id: shadow_peddler
 kind: creature
 land: neutral
 level: 1
-cost: 1
-attack: 1
-health: 2
+cost: 2
+attack: 2
+health: 3
 keywords: 
-tribe: blob
-effect: on_play grow_magic who=own_hero amount=1
+tribe: spirit
+effect: on_play dream_up who=own_hero gift=yes
 
 ## Bloodbow Ranger
 > First Strike. On play: Drain 2 from the opposing creature.
@@ -2465,19 +2526,6 @@ keywords:
 tribe: blob
 effect: on_play buff who=self amount=2 amount2=2 need_cond=started_with:sleeper_beneath
 effect: on_play give_keyword who=same_target keyword=guard need_cond=started_with:sleeper_beneath
-
-## Shadow Peddler
-> On play: Dark Gift (Dream Up a creature: each choice shows its own bonus).
-id: shadow_peddler
-kind: creature
-land: neutral
-level: 1
-cost: 2
-attack: 2
-health: 3
-keywords: 
-tribe: spirit
-effect: on_play dream_up who=own_hero gift=yes
 
 ## Moonlit Stalker
 > Hidden. Last Breath: Dark Gift (Dream Up a creature: each choice shows its own bonus).
@@ -2563,6 +2611,14 @@ tribe: flyer
 legendary: yes
 effect: in_hand cost_per_death who=own_hero amount=1
 
+## Night Market
+> Dark Gift (Dream Up a creature: each choice shows its own bonus).
+id: night_market
+kind: spell
+land: neutral
+cost: 0
+effect: on_play dream_up who=own_hero gift=yes
+
 ## Star Shard
 > Gain 1 magic.
 id: star_shard
@@ -2581,13 +2637,13 @@ cost: 1
 effect: on_play hush who=chosen_enemy_creature
 effect: on_play draw who=own_hero amount=1
 
-## Night Market
-> Dark Gift (Dream Up a creature: each choice shows its own bonus).
-id: night_market
+## Shooting Stars
+> Deal 4 damage randomly split among enemies.
+id: shooting_stars
 kind: spell
 land: neutral
-cost: 0
-effect: on_play dream_up who=own_hero gift=yes
+cost: 2
+effect: on_play split_damage who=own_hero amount=4
 
 ## Bad Dream
 > Shuffle five Nightmares into your rival's deck. Draw a card.
@@ -2597,30 +2653,6 @@ land: neutral
 cost: 3
 effect: on_play shuffle_into_deck who=enemy_hero amount=5 card_id=nightmare
 effect: on_play draw who=own_hero amount=1
-
-## Moon Elixir
-> Double the ATK and HP of one of your creatures.
-id: moon_elixir
-kind: spell
-land: neutral
-cost: 5
-effect: on_play double_stats who=chosen_own_creature
-
-## Moonwell
-> Gain 2 max magic.
-id: moonwell
-kind: spell
-land: neutral
-cost: 4
-effect: on_play grow_magic who=own_hero amount=2
-
-## Shooting Stars
-> Deal 4 damage randomly split among enemies.
-id: shooting_stars
-kind: spell
-land: neutral
-cost: 2
-effect: on_play split_damage who=own_hero amount=4
 
 ## Twin Guardians
 > Summon two 1/5 Mossbacks.
@@ -2646,6 +2678,32 @@ kind: spell
 land: neutral
 cost: 4
 effect: on_play armour who=own_hero amount=3 scale=hero_hits
+
+## Moonwell
+> Gain 2 max magic.
+id: moonwell
+kind: spell
+land: neutral
+cost: 4
+effect: on_play grow_magic who=own_hero amount=2
+
+## Moon Elixir
+> Double the ATK and HP of one of your creatures.
+id: moon_elixir
+kind: spell
+land: neutral
+cost: 5
+effect: on_play double_stats who=chosen_own_creature
+
+## Eclipse
+> Drain 2 from all enemy creatures. Draw 2 cards.
+id: eclipse
+kind: spell
+land: neutral
+cost: 6
+legendary: yes
+effect: on_play drain who=all_enemy_creatures amount=2
+effect: on_play draw who=own_hero amount=2
 
 ## Nightmare
 > When drawn: Deal 3 damage to your hero. Draw a card.
