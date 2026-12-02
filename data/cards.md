@@ -2241,7 +2241,7 @@ id: caravan_master
 kind: creature
 land: dunes
 level: 2
-cost: 6
+cost: 5
 attack: 5
 health: 6
 keywords: hardened
@@ -2254,7 +2254,7 @@ id: lamp_djinn
 kind: creature
 land: dunes
 level: 2
-cost: 6
+cost: 5
 attack: 6
 health: 7
 spell_power: 1
@@ -2291,17 +2291,17 @@ legendary: yes
 effect: on_play steal_hand who=own_hero amount=2 amount2=1
 
 ## Dune Leviathan
-> Sturdy. On play: Steal a random card from your rival's hand.
+> Sturdy. On play: Steal 2 random cards from your rival's hand.
 id: dune_leviathan
 kind: creature
 land: dunes
 level: 2
 cost: 9
-attack: 8
+attack: 6
 health: 9
 keywords: sturdy
 tribe: beast
-effect: on_play steal_hand who=own_hero amount=1
+effect: on_play steal_hand who=own_hero amount=2
 
 ## Sun Obelisk
 > The creature in this lane has Sturdy and +1 ATK.
@@ -2313,12 +2313,12 @@ effect: aura lane_keyword who=lane_creature keyword=sturdy
 effect: aura lane_atk who=lane_creature amount=1
 
 ## Sandstone Watchtower
-> Start of your turn: Gain 2 armour.
+> Start of your turn: Gain 3 armour.
 id: sandstone_watchtower
 kind: building
 land: dunes
 cost: 3
-effect: start_of_turn armour who=own_hero amount=2
+effect: start_of_turn armour who=own_hero amount=3
 
 ## Mirage
 > Dream Up a creature.
@@ -2341,7 +2341,7 @@ effect: on_play damage who=chosen_enemy_creature scale=armour
 id: swindle
 kind: spell
 land: dunes
-cost: 1
+cost: 3
 effect: on_play copy_rival who=own_hero amount=2
 
 ## Buried Treasure
