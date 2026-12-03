@@ -238,7 +238,8 @@ def normalize_rigs(sc):
 
 
 def build(cid):
-    e = MODELS[cid]
+    # A candidate being tried (art_src/sketchfab/auto.py) comes in SF_ENTRY instead of models.py.
+    e = json.loads(os.environ["SF_ENTRY"]) if os.environ.get("SF_ENTRY") else MODELS[cid]
     tw = TWEAKS.get(cid, {})
     lv = LEVEL.get(cid, 1)
     path = fetch(e["src"], e["uid"])

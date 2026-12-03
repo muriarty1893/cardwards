@@ -17,6 +17,9 @@ var _vp: SubViewport
 var _env: Environment
 var _cam: Camera3D
 var _stage: Node3D
+## --hide-subject: frame the card as usual, then hide its subject (a land-only picture with the same camera,
+## which the Sketchfab model check in art_src/sketchfab/auto.py compares against).
+var _hide_subject: bool = false
 
 
 func _ready() -> void:
@@ -57,6 +60,8 @@ func _bake_all() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7).split(",")
+		elif a == "--hide-subject":
+			_hide_subject = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/card_art"))
 	var n: int = 0
 	for c: CardData in CardDB.all_cards():
@@ -113,6 +118,8 @@ func _bake_card(c: CardData) -> void:
 		# Sprites have no mesh bounds: frame the icon's fixed spot.
 		box = AABB(Vector3(-0.8, 0.25, -0.3), Vector3(1.6, 1.4, 0.6))
 	_frame(box, 1.08, 0.06)
+	if _hide_subject:
+		subject.visible = false
 	await _save(OUT % c.id, CARD)
 
 
