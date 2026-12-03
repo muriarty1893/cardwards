@@ -94,7 +94,7 @@ def candidates(queries, must, skip, n):
                         continue
                     # The card's word must be in the model's own name (tags matched a VW Beetle to "beetle"),
                     # and names that sound like objects or scenery are skipped.
-                    if not any(w in m["name"].lower() for w in must) or OBJECT.search(m["name"]):
+                    if not any(re.search(r"\b" + re.escape(w) + r"[a-z]{0,3}\b", m["name"].lower()) for w in must) or OBJECT.search(m["name"]):
                         continue
                     a = m.get("animationCount") or 0
                     score = m["likeCount"] * (1 + min(a, 5) * 0.8) * (2.0 if a > 0 else 1.0)
