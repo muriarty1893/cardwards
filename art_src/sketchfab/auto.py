@@ -36,6 +36,14 @@ RIP = re.compile(r"(lost ark|mir4|tarisland|doom|elden|souls|warcraft|\bwow\b|le
                  r"nsfw|nude|naked|sexy)", re.I)
 
 
+OBJECT = re.compile(r"\b(house|home|room|plant|pot|vase|tree|flower|can|cup|mug|book|flag|crown|sword|weapon|gun|lamp|"
+                    r"lantern|aquarium|tank|skybox|environment|scene|diorama|bakery|shop|pie|cake stand|chocolate|statue|"
+                    r"bust|sculpt|figurine|toy|plush|keychain|pin|badge|logo|icon|car|truck|vehicle|ship|boat|hangar|"
+                    r"building|castle|tower|altar|portal|machine|robot|costume|mask|helmet|armor|armour|clothes|skull|"
+                    r"skeleton|fossil|bone|scan|photogrammetry|kit|pack|collection|set|prop|food|drink|soda|fusca|"
+                    r"volkswagen)s?\b", re.I)
+
+
 def log(*a):
     line = time.strftime("%H:%M:%S ") + " ".join(str(x) for x in a)
     print(line, flush=True)
@@ -84,8 +92,9 @@ def candidates(queries, must, skip, n):
                     txt = m["name"] + " " + tags + " " + (m.get("description") or "")[:500]
                     if RIP.search(txt) or m["uid"] in skip or m["likeCount"] < 5:
                         continue
-                    hay = (m["name"] + " " + tags).lower()
-                    if not any(w in hay for w in must):
+                    # The card's word must be in the model's own name (tags matched a VW Beetle to "beetle"),
+                    # and names that sound like objects or scenery are skipped.
+                    if not any(w in m["name"].lower() for w in must) or OBJECT.search(m["name"]):
                         continue
                     a = m.get("animationCount") or 0
                     score = m["likeCount"] * (1 + min(a, 5) * 0.8) * (2.0 if a > 0 else 1.0)
