@@ -89,3 +89,53 @@ Change: the black background square was removed so the icons are white on transp
   Carrion Hound, Shiba Shepherd, Oasis Alpaca, Bog Toad) start from Quaternius's animated animals
   (Velociraptor, Fox, Wolf, Shiba Inu, Alpaca, Frog; CC0, https://quaternius.com, via https://poly.pizza),
   recoloured and given card props in Blender (`art_src/forge/dress.py`, sources in `art_src/models/`).
+## Sketchfab (https://sketchfab.com), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+- `monsters/sf/<card id>.glb`: creature models by the authors below, used for the named cards.
+  Changed: decimated, textures downscaled and glow maps baked into the colour map, normal/PBR maps
+  dropped, props and base plates removed, missing Idle/Walk/Attack/Hit/Death clips added
+  (see `art_src/sketchfab/`). Fire and Ice Elemental is split into its two figures.
+
+- "Animated Dragon Three Motion Loops" by LasquetiSpice, https://sketchfab.com/3d-models/animated-dragon-three-motion-loops-eca98cf6cd084c1596cecf716e110c29 (`dusk_wasp`)
+- "Arachne Animated - MythCreature Round 3" by Giru, https://sketchfab.com/3d-models/arachne-animated-mythcreature-round-3-8963cd6dedec41e7817a5cc22f7793c5 (`nocturna_velvet_queen`)
+- "Armored King" by Calviking073, https://sketchfab.com/3d-models/armored-king-e3978fb660cf47278485d44eeba488ef (`grand_fence`)
+- "Behemot Cat" by alexandra.m.neville, https://sketchfab.com/3d-models/behemot-cat-f7bc7fac947548c8a99836f9edbf5755 (`bonbon_behemoth`)
+- "Blood Demon Prince" by Vasian-Digital3D, https://sketchfab.com/3d-models/blood-demon-prince-6a6751b7651443119fecc7f18ce2819e (`cinder_fiend`)
+- "Bone Dragon" by shenmi, https://sketchfab.com/3d-models/bone-dragon-d929dc74d3ed42b6a2d958011f83dc6a (`dune_leviathan`)
+- "Calibur | VGDC" by MooKorea, https://sketchfab.com/3d-models/calibur-vgdc-c2957286fc254cfbb4d2fb4253c595cb (`herald_of_the_sleeper`)
+- "Character Free Golem Rock By Oscar Creativo" by OSCAR CREATIVO, https://sketchfab.com/3d-models/character-free-golem-rock-by-oscar-creativo-9383d3630e2945c5bdac5f7063308037 (`molten_titan`)
+- "Cragle" by ChamberSu, https://sketchfab.com/3d-models/cragle-595defc6c81e40ddbca435b78e0ae9f7 (`frostfang`)
+- "Crystal deer" by Coffeek, https://sketchfab.com/3d-models/crystal-deer-99ca940c1f574ea19b7d314f4a743fa7 (`iceling`)
+- "Cursed Undead Soldier Rig" by DM-913, https://sketchfab.com/3d-models/cursed-undead-soldier-rig-b2e39de76b834d978adee5716aec814d (`bloodbow_ranger`)
+- "Demon" by Daisy.Swart, https://sketchfab.com/3d-models/demon-57a7a026d3ab42988d098be9103af7f2 (`vexa_grudgekeeper`)
+- "Dragon" by rayleighsyafiq, https://sketchfab.com/3d-models/dragon-3e2e1aea18dc4a7da30b500ed9580b72 (`inferno_drake`)
+- "Dragon flying" by NORBERTO-3D, https://sketchfab.com/3d-models/dragon-flying-78f809b98bbe426e94d4024dc894b206 (`ember_wyrmling`)
+- "Drugdör The Golem Animated" by Phons, https://sketchfab.com/3d-models/drugdor-the-golem-animated-19c1855bdb2c4cdc89da2cfb64da48cf (`glacier_tortoise`)
+- "European Dragon" by Regina Cachoa, https://sketchfab.com/3d-models/european-dragon-82f393a2e6c048ad80c171ce3b3a7b87 (`sleeper_beneath`)
+- "Fire and Ice Elemental" by Matthias Degroote, https://sketchfab.com/3d-models/fire-and-ice-elemental-63bb209abd70430dad8c2bab5caee9a3 (`flame_tiki`, `glacial_wisp`)
+- "Ghost Stag" by HenryBoadle, https://sketchfab.com/3d-models/ghost-stag-2ce5ec0844114576a247b1de2011e0c7 (`sandwraith`)
+- "Goblin Animations" by codywellman, https://sketchfab.com/3d-models/goblin-animations-b9705b05dd6c47b29ec943bc096cbf3a (`sand_pickpocket`)
+- "Hell Monster" by Abimael Gonzalez, https://sketchfab.com/3d-models/hell-monster-b3cbec1332294a5f8d90754f8b8f18df (`magma_wraith`)
+- "Idle animation Golem" by Di Co, https://sketchfab.com/3d-models/idle-animation-golem-d897a9c635304bd986c3e84d85bad268 (`mossback_colossus`)
+- "Leonine Hydra" by Spinnee, https://sketchfab.com/3d-models/leonine-hydra-ed8960cc0e29410588d9663b38375af8 (`snowfang_alpha`)
+- "Lizardman" by DJMaesen, https://sketchfab.com/3d-models/lizardman-a710eb3eaeab4200a2ff83abc9b0c4db (`dune_bandit`)
+- "Low-poly orc" by Riltariki, https://sketchfab.com/3d-models/low-poly-orc-62f1637181cb4f6aa38897f5b7ab5edf (`magma_chieftain`)
+- "Mushroom Warrior" by Muru, https://sketchfab.com/3d-models/mushroom-warrior-143bf8087cac498bb8e99c21b961e972 (`elder_shroomhulk`)
+- "One angery dragon boi" by ricocilliers, https://sketchfab.com/3d-models/one-angery-dragon-boi-e590e148d35e4e589c6aca7d5e87ab9e (`ember_hornet`)
+- "Overlord" by DJMaesen, https://sketchfab.com/3d-models/overlord-4e61da8bb7f3440db3df42ee26c4b797 (`mycel_gravekeeper`)
+- "phoenix bird" by NORBERTO-3D, https://sketchfab.com/3d-models/phoenix-bird-844ba0cf144a413ea92c779f18912042 (`flarebeak`)
+- "Pig Demon" by Lexington Dath, https://sketchfab.com/3d-models/pig-demon-bba636efaee04b3ea988b2ae4487cfc1 (`magma_hog`)
+- "Skeleton Dragon" by LivindorCreation, https://sketchfab.com/3d-models/skeleton-dragon-0ae92a30d2c242069acd61ed432f6c32 (`rimewing`)
+- "Skeleton Lord" by DJMaesen, https://sketchfab.com/3d-models/skeleton-lord-a3f7b44275cf4c489ad62c535268ac16 (`snowdrift_sage`)
+- "Spiderthing take 3" by Rasmus, https://sketchfab.com/3d-models/spiderthing-take-3-10bb4cf49d304d64afd2b829666f6caf (`carrion_hound`)
+- "Stelae knight" by Muru, https://sketchfab.com/3d-models/stelae-knight-0a795ae613f2496e955974ca37bf1e94 (`the_rot_king`)
+- "Strong Knight" by DJMaesen, https://sketchfab.com/3d-models/strong-knight-9d912e0fedb44b619fbd2a083bbf174f (`bastion_last_wall`)
+- "TechnoDemon" by Grigorii Ischenko, https://sketchfab.com/3d-models/technodemon-dc591fa01da2472d825eb20cdcc8e1b5 (`blazehorn`)
+- "The Kraken" by Fabian van Dorst, https://sketchfab.com/3d-models/the-kraken-55d900af1bfa460fb0f9304ab9fc594b (`jelly_fish`)
+- "Toxic Toby | DAE Stylized Creation" by the_Thorminator, https://sketchfab.com/3d-models/toxic-toby-dae-stylized-creation-e3f97c8265ad4ad1845880a6869e24ea (`pain_shroom`)
+- "Treeman" by DJMaesen, https://sketchfab.com/3d-models/treeman-e3a094316a8c4820a94d271afffe497c (`rootstalker`)
+- "Troll" by DJMaesen, https://sketchfab.com/3d-models/troll-8621813ed6c24f569f109ca1ac7ba609 (`moss_ape_matriarch`)
+- "Troll" by SJunior3d, https://sketchfab.com/3d-models/troll-bceb1cb47186457c8571a23e6aff1b8e (`tundra_stomper`)
+- "Watcher of The Eternal - Stylized animated model" by Meleagors, https://sketchfab.com/3d-models/watcher-of-the-eternal-stylized-animated-model-01769a530f1e4b868d3d54f03f6aa99b (`shadow_peddler`)
+- "Whale of the veil - Stylized animated model" by Meleagors, https://sketchfab.com/3d-models/whale-of-the-veil-stylized-animated-model-7a54c3e8514647bf852f07aa27b0c203 (`aurora_skywhale`)
+- "Zombie Warrior" by Aleksandr, https://sketchfab.com/3d-models/zombie-warrior-2457028ac0ca4214bd1f5dc3b9d11129 (`snowmite`)

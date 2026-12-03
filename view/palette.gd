@@ -67,6 +67,16 @@ static func _bounds(n: Node, xf: Transform3D, is_root: bool) -> AABB:
 	var here: Transform3D = xf
 	if n is Node3D and not is_root:
 		here = xf * (n as Node3D).transform
+	# Sketchfab models (assets/monsters/sf) carry their drawn idle size: their rigs often store the mesh far
+	# from where the bones draw it, so measuring the meshes would size them wrong.
+	var fit: Variant = (n.get_meta("extras", {}) as Dictionary).get("sf_fit") if n.has_meta("extras") else null
+	if fit is Array and (fit as Array).size() == 3:
+		var f: Array = fit
+		# Their skinned meshes would be culled by that far-off stored box: never cull them.
+		for mi: Node in n.find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).skin != null:
+				(mi as MeshInstance3D).extra_cull_margin = 16384.0
+		return here * AABB(Vector3(-float(f[0]) / 2.0, 0.0, -float(f[2]) / 2.0), Vector3(float(f[0]), float(f[1]), float(f[2])))
 	if n is MeshInstance3D:
 		out = _mesh_box_xf(n as MeshInstance3D, xf, here) * (n as MeshInstance3D).get_aabb()
 		first = false
