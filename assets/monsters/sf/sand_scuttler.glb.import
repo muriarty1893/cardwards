@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b4mnhiuxh33uw"
-path="res://.godot/imported/magmaw.glb-c809926c0706c05fc56436a36f17a842.scn"
+uid="uid://bcsgska5t08or"
+path="res://.godot/imported/sand_scuttler.glb-11f629b35d1a89e37a87b931e175d556.scn"
 
 [deps]
 
-source_file="res://assets/monsters/forged/magmaw.glb"
-dest_files=["res://.godot/imported/magmaw.glb-c809926c0706c05fc56436a36f17a842.scn"]
+source_file="res://assets/monsters/sf/sand_scuttler.glb"
+dest_files=["res://.godot/imported/sand_scuttler.glb-11f629b35d1a89e37a87b931e175d556.scn"]
 
 [params]
 

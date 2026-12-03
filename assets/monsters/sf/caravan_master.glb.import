@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c5f3bs5vogj2i"
-path="res://.godot/imported/blizzard_titan.glb-cd905da6e1f46ac9451acabf5c334b1a.scn"
+uid="uid://beam7rqj03lw8"
+path="res://.godot/imported/caravan_master.glb-230a61e7e4c3879378df63041d5a8edb.scn"
 
 [deps]
 
-source_file="res://assets/monsters/forged/blizzard_titan.glb"
-dest_files=["res://.godot/imported/blizzard_titan.glb-cd905da6e1f46ac9451acabf5c334b1a.scn"]
+source_file="res://assets/monsters/sf/caravan_master.glb"
+dest_files=["res://.godot/imported/caravan_master.glb-230a61e7e4c3879378df63041d5a8edb.scn"]
 
 [params]
 

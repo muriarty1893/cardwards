@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://nx6wuuy5tiy8"
-path="res://.godot/imported/sand_scuttler.glb-b2505af444b911185f60ed6e00198b18.scn"
+uid="uid://bpfni4l288k3n"
+path="res://.godot/imported/snow_pup.glb-b3be70f8e87185626fa68cde3173d15d.scn"
 
 [deps]
 
-source_file="res://assets/monsters/forged/sand_scuttler.glb"
-dest_files=["res://.godot/imported/sand_scuttler.glb-b2505af444b911185f60ed6e00198b18.scn"]
+source_file="res://assets/monsters/sf/snow_pup.glb"
+dest_files=["res://.godot/imported/snow_pup.glb-b3be70f8e87185626fa68cde3173d15d.scn"]
 
 [params]
 

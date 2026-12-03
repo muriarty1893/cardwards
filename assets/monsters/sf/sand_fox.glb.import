@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cefn001k8uxuh"
-path="res://.godot/imported/sand_fox.glb-b4059ea8bbc6c804f1065105d9baaa7b.scn"
+uid="uid://bhih4oa7e74xk"
+path="res://.godot/imported/sand_fox.glb-e4c189b64e7c2bc5d9b8f5d3e09a9e08.scn"
 
 [deps]
 
-source_file="res://assets/monsters/forged/sand_fox.glb"
-dest_files=["res://.godot/imported/sand_fox.glb-b4059ea8bbc6c804f1065105d9baaa7b.scn"]
+source_file="res://assets/monsters/sf/sand_fox.glb"
+dest_files=["res://.godot/imported/sand_fox.glb-e4c189b64e7c2bc5d9b8f5d3e09a9e08.scn"]
 
 [params]
 

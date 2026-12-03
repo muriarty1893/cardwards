@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://us1qt6yl0x1n"
-path="res://.godot/imported/glacial_archmage.glb-19e99902ef207ca0019314ebfc5c6bab.scn"
+uid="uid://bftrpplt7aitj"
+path="res://.godot/imported/glacial_archmage.glb-702955250ff7462d5c813c11bc4797b8.scn"
 
 [deps]
 
-source_file="res://assets/monsters/forged/glacial_archmage.glb"
-dest_files=["res://.godot/imported/glacial_archmage.glb-19e99902ef207ca0019314ebfc5c6bab.scn"]
+source_file="res://assets/monsters/sf/glacial_archmage.glb"
+dest_files=["res://.godot/imported/glacial_archmage.glb-702955250ff7462d5c813c11bc4797b8.scn"]
 
 [params]
 

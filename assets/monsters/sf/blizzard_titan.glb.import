@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bm2j3p1144o4x"
-path="res://.godot/imported/snow_pup.glb-5e78c007cd304c72090864decfa682b7.scn"
+uid="uid://tq1fhtjqqxud"
+path="res://.godot/imported/blizzard_titan.glb-091024b501dc5b1f94e035e276672294.scn"
 
 [deps]
 
-source_file="res://assets/monsters/forged/snow_pup.glb"
-dest_files=["res://.godot/imported/snow_pup.glb-5e78c007cd304c72090864decfa682b7.scn"]
+source_file="res://assets/monsters/sf/blizzard_titan.glb"
+dest_files=["res://.godot/imported/blizzard_titan.glb-091024b501dc5b1f94e035e276672294.scn"]
 
 [params]
 

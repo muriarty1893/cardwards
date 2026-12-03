@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bnpf6l51bmhce"
-path="res://.godot/imported/caravan_master.glb-eb11a62434ea40b6574be85ea353e51f.scn"
+uid="uid://c0csed7i0vgws"
+path="res://.godot/imported/magmaw.glb-556c5c6b8f0cf64fee67fd0d48603c29.scn"
 
 [deps]
 
-source_file="res://assets/monsters/forged/caravan_master.glb"
-dest_files=["res://.godot/imported/caravan_master.glb-eb11a62434ea40b6574be85ea353e51f.scn"]
+source_file="res://assets/monsters/sf/magmaw.glb"
+dest_files=["res://.godot/imported/magmaw.glb-556c5c6b8f0cf64fee67fd0d48603c29.scn"]
 
 [params]
 
